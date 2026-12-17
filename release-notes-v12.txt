@@ -1,0 +1,8 @@
+Car Launcher v12 — credito do mapa nao abre mais a wiki
+
+- Tocar no credito "OpenStreetMap" no canto do mapa abria a
+  wiki do OSM dentro do launcher, por cima da tela. Agora link
+  externo nenhum navega dentro do app; a atribuicao continua
+  visivel no mapa, so nao e clicavel.
+
+Atualize pelo app: Configurar → Atualizar o launcher.

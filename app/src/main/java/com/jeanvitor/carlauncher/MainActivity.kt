@@ -573,6 +573,16 @@ class MainActivity : Activity() {
             }
         }
         web.webViewClient = object : WebViewClient() {
+            // v12: link nenhum navega dentro do launcher. Tocar no
+            // credito "OpenStreetMap" do mapa abria a wiki do OSM
+            // por cima da tela (print do Jean). Atribuicao continua
+            // visivel, mas clique em link externo e ignorado.
+            override fun shouldOverrideUrlLoading(
+                view: WebView?, request: WebResourceRequest?
+            ): Boolean {
+                val host = request?.url?.host
+                return host != null && host != "launcher.local"
+            }
             override fun shouldInterceptRequest(
                 view: WebView?, request: WebResourceRequest?
             ): WebResourceResponse? {
@@ -776,7 +786,7 @@ window.updatePos=function(lat,lng,heading){
  @media (orientation:portrait){
   #minimap-wrap{left:12px;bottom:14px;width:150px;height:150px}
   .maplibregl-ctrl-bottom-right{bottom:70px}}
- .maplibregl-ctrl-attrib{background:rgba(10,10,16,.75)!important;color:#B8B8CC;font-size:10px}
+ .maplibregl-ctrl-attrib{background:rgba(10,10,16,.75)!important;color:#B8B8CC;font-size:10px;pointer-events:none}
  .maplibregl-ctrl-attrib a{color:#C9A7FF}
  .player-arrow{color:#FFFFFF;font-size:34px;line-height:34px;text-align:center;
   text-shadow:0 0 3px #000,0 0 7px #A855F7}
