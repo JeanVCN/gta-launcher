@@ -261,6 +261,18 @@ function draw(){
   ctx.lineWidth=2.5;ctx.strokeStyle='#000000';ctx.lineJoin='round';ctx.stroke();
   ctx.restore();
  }
+ // v27: disco N do radar, gira com o mapa (norte real).
+ if(!menuOpen){
+  var na=(bearing-90)*Math.PI/180;
+  var nr=Math.min(W,H)/2-36;
+  var nx=W/2+Math.cos(na)*nr, ny=H/2+Math.sin(na)*nr;
+  ctx.beginPath();ctx.arc(nx,ny,14,0,7);
+  ctx.fillStyle='rgba(0,0,0,0.8)';ctx.fill();
+  ctx.lineWidth=1.5;ctx.strokeStyle='#FFFFFF';ctx.stroke();
+  ctx.fillStyle='#FFFFFF';ctx.font='bold 14px sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('N',nx,ny+1);
+ }
 }
 // ---- gesto: arrastar explora, pinca zoom, toque blip/vazio ----
 var pointers={},dragMoved=0,downAt=0,downPos=null,pinchD=0,pinchA=0;

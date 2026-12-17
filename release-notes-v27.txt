@@ -1,0 +1,5 @@
+Car Launcher v27 — disco N do radar
+
+- Disco N preto com borda branca girando com o mapa,
+  apontando o norte real. (Na v23 ele nao entrou de
+  verdade; agora entrou.)
