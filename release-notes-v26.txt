@@ -1,0 +1,5 @@
+Car Launcher v26 — player texto GTA (variante A)
+
+- Sem caixa: tipografia branca com sombra direto sobre o
+  mapa, canto superior esquerdo, igual display de radio
+  do GTA V. Nome da faixa em cima, glifos embaixo.
