@@ -2,9 +2,10 @@ package com.jeanvitor.carlauncher
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.location.Location
@@ -33,6 +34,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.JavascriptInterface
 import java.io.ByteArrayInputStream
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -76,7 +78,11 @@ class MainActivity : Activity() {
     // endereco aleatorio no print da v7).
     private var hasRealFix = false
     private var lastFixAtMs = 0L
-    private var gpsStatusText = "Buscando GPS…" 
+    private var gpsStatusText = "Buscando GPS…"
+    // v9: destino ativo da missao (persistido) + trava da chegada.
+    private var missionDest: LauncherPrefs.Destination? = null
+    private var missionArrivedShown = false
+    private var missionDoneUntilMs = 0L
 
     private val handler = Handler(Looper.getMainLooper())
     private var locationManager: LocationManager? = null
@@ -121,6 +127,8 @@ class MainActivity : Activity() {
                 if (location.provider == LocationManager.GPS_PROVIDER)
                     "GPS$acc" else "Localização$acc")
             pushLocationToMap()
+            updateMissionBar()
+            checkMissionArrival()
         }
 
         @Deprecated("Deprecated in API 29")
@@ -172,8 +180,23 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        // v9: radar circular desligado por padrao (a tela e o
+        // mini mapa). Migracao unica para quem tinha o padrao
+        // ligado das v6-v8; depois vale a escolha em Configurar.
+        run {
+            val prefs = LauncherPrefs.prefs(this)
+            if (!prefs.getBoolean("v9_minimap_default_off", false)) {
+                prefs.edit().putBoolean(LauncherPrefs.KEY_SHOW_MINIMAP, false)
+                    .putBoolean("v9_minimap_default_off", true).apply()
+            }
+        }
+        missionDest = LauncherPrefs.destination(this)
+        // v10: sem botao de escolher missao. Rotas sao decididas
+        // na tela START (mapa de pausa); o chip da home e so
+        // informativo, nao clicavel.
         OfflineMap.migrateFromV4(this)
         setupGtaDock()
+        setupStartMenu()
         setupGtaWebView()
         applyPrefs()
 
@@ -198,20 +221,10 @@ class MainActivity : Activity() {
         val prefs = LauncherPrefs.prefs(this)
         if (prefs.getBoolean("loc_asked_v8", false)) return
         prefs.edit().putBoolean("loc_asked_v8", true).apply()
-        AlertDialog.Builder(this)
-            .setTitle("Localização do launcher")
-            .setMessage(
-                "Para a seta do mapa ficar na sua rua de verdade e o " +
-                "velocímetro funcionar, o launcher precisa da sua " +
-                "localização (GPS). Sem permissão, o mapa abre em " +
-                "Cianorte sem seta nenhuma — nada de posição inventada. " +
-                "Dá para mudar depois em ⚙ Configurar → Localização.")
-            .setPositiveButton("Permitir") { _, _ -> requestLocationPermission() }
-            .setNegativeButton("Agora não") { _, _ ->
-                setGpsStatus("Localização negada — ative em Configurar")
-                tvSpeedHint.text = "Localização negada — ative em Configurar"
-            }
-            .show()
+        // v10: sem dialogo cinza do Android no fluxo GTA; pede
+        // direto e o status no HUD explica se negar.
+        setGpsStatus("Permita a localização p/ a seta ficar na sua rua")
+        requestLocationPermission()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -302,7 +315,8 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(if (portrait) 56 else 72)
             ).apply { topMargin = dp(12) }
 
-        // GTA: dock lateral (paisagem) x barra inferior (retrato)
+        // v9: sem dock na home GTA (minimalista, so START).
+        findViewById<LinearLayout>(R.id.gtaDock).visibility = View.GONE
         val dock = findViewById<LinearLayout>(R.id.gtaDock)
         dock.orientation = if (portrait) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         dock.layoutParams = FrameLayout.LayoutParams(
@@ -323,30 +337,41 @@ class MainActivity : Activity() {
             }
         }
         val mission = findViewById<TextView>(R.id.tvMission)
-        mission.textSize = if (portrait) 16f else 20f
-        mission.gravity = Gravity.CENTER
-        // Mini mapa circular do ladinho (canto inferior esquerdo,
-        // ao lado do dock na paisagem / acima do dock no retrato):
-        // a missao comeca depois dele para nunca ficar coberta.
-        val minimap = LauncherPrefs.showMinimap(this)
-        // Largura = espaco restante apos o mini mapa (MATCH_PARENT
-        // com margens): o texto inteiro sempre cabe, sem cortar na
-        // direita como acontecia com WRAP_CONTENT centralizado.
+        mission.textSize = 13f
+        mission.typeface = condensedBold()
+        mission.background = chipBg(0xD9000000.toInt())
         mission.layoutParams = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.START
         ).apply {
-            bottomMargin = dp(if (portrait) 92 else 18)
-            marginStart = dp(when {
-                portrait && minimap -> 176
-                portrait -> 12
-                // dock 112 + respiro 12 + mini mapa 148 + respiro 12
-                minimap -> 284
-                else -> 120
-            })
-            marginEnd = dp(12)
+            bottomMargin = dp(12); marginStart = dp(12)
         }
+        // v10 tela START: lista a direita na paisagem; no retrato
+        // vira folha inferior compacta com rolagem.
+        val side = findViewById<LinearLayout>(R.id.pauseSide)
+        side.layoutParams = if (portrait)
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, dp(300),
+                Gravity.BOTTOM).apply { bottomMargin = dp(48) }
+        else
+            FrameLayout.LayoutParams(dp(300),
+                FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END)
+        side.setPadding(dp(6), dp(if (portrait) 4 else 58), dp(10),
+            dp(if (portrait) 4 else 52))
+        findViewById<View>(R.id.tvPauseLocation).visibility =
+            if (portrait) View.GONE else View.VISIBLE
+        findViewById<LinearLayout>(R.id.poiCard).layoutParams =
+            FrameLayout.LayoutParams(
+                if (portrait) FrameLayout.LayoutParams.MATCH_PARENT else dp(300),
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.START).apply {
+                marginStart = dp(12); marginEnd = dp(12)
+                bottomMargin = dp(if (portrait) 356 else 84)
+            }
+        findViewById<TextView>(R.id.tvGtaClock).typeface = condensedBold()
+        findViewById<TextView>(R.id.tvGtaSpeed).typeface = condensedBold()
+        findViewById<Button>(R.id.btnStart).typeface = condensedBold()
         findViewById<LinearLayout>(R.id.gtaHud).layoutParams =
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -404,6 +429,25 @@ class MainActivity : Activity() {
         setColor(color)
     }
 
+    // v10 visual GTA: chips pretos quase retos, fonte condensada.
+    private fun chipBg(color: Int, stroke: Int = 0): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 4f
+            setColor(color)
+            if (stroke != 0) setStroke(dp(1), stroke)
+        }
+
+    private fun condensedBold(): Typeface =
+        Typeface.create("sans-serif-condensed", Typeface.BOLD)
+
+    private fun chipState(normal: Int, pressed: Int) =
+        android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), chipBg(pressed))
+            addState(intArrayOf(android.R.attr.state_focused), chipBg(pressed))
+            addState(intArrayOf(), chipBg(normal))
+        }
+
     private fun applyPrefs() {
         applyResponsiveLayout()
         val pal = LauncherPrefs.currentPalette(this)
@@ -434,7 +478,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.gtaLayout).visibility = if (isGta) View.VISIBLE else View.GONE
         findViewById<View>(R.id.rootLayout).visibility = if (isGta) View.GONE else View.VISIBLE
         if (isGta) {
-            findViewById<TextView>(R.id.tvMission).text = LauncherPrefs.missionText(this)
+            updateMissionBar()
             findViewById<TextView>(R.id.tvGtaClock).visibility =
                 if (LauncherPrefs.showClock(this)) View.VISIBLE else View.GONE
             findViewById<TextView>(R.id.tvGtaSpeed).visibility =
@@ -507,6 +551,18 @@ class MainActivity : Activity() {
             useWideViewPort = false
             textZoom = 100
         }
+        // v9: toque num blip de comercio no mapa chama o Android
+        // para mostrar o cartao do ponto (nome/categoria/distancia).
+        web.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun onPoiTap(index: Int) {
+                handler.post { showPoiCard(index) }
+            }
+            @JavascriptInterface
+            fun onMapTap(lat: Double, lng: Double) {
+                handler.post { showCustomWaypointCard(lat, lng) }
+            }
+        }, "AndroidPoi")
         web.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(
                 origin: String?, callback: GeolocationPermissions.Callback?
@@ -536,6 +592,8 @@ class MainActivity : Activity() {
                             "map/pmtiles.js" to "application/javascript"
                         path == "/cianorte.pmtiles" ->
                             OfflineMap.ASSET_NAME to "application/octet-stream"
+                        path == "/pois.json" ->
+                            "pois.json" to "application/json"
                         path.startsWith("/fonts/") -> {
                             // /fonts/Noto Sans Regular/0-255.pbf
                             val range = path.substringAfterLast('/')
@@ -572,8 +630,9 @@ class MainActivity : Activity() {
                 // pagina/mapa estarem prontos (evaluateJavascript
                 // antes do JS existir e descartado em silencio).
                 pushLocationToMap()
-                handler.postDelayed({ pushLocationToMap() }, 600L)
-                handler.postDelayed({ pushLocationToMap() }, 1800L)
+                pushMissionToMap()
+                handler.postDelayed({ pushLocationToMap(); pushMissionToMap() }, 600L)
+                handler.postDelayed({ pushLocationToMap(); pushMissionToMap() }, 1800L)
             }
         }
     }
@@ -591,12 +650,13 @@ class MainActivity : Activity() {
         placeholder.visibility = View.GONE
         web.visibility = View.VISIBLE
         val minimap = LauncherPrefs.showMinimap(this)
-        val sourceId = if (useGoogle) "google:$key" else "pmtiles-v8-mini:$minimap"
+        val pois = LauncherPrefs.showPois(this)
+        val sourceId = if (useGoogle) "google:$key" else "pmtiles-v10-mini:$minimap-pois:$pois"
         if (loadedMapsKey == sourceId) return
         loadedMapsKey = sourceId
         web.loadDataWithBaseURL(
             if (useGoogle) "https://maps.googleapis.com/" else "https://launcher.local/",
-            gtaMapHtml(if (useGoogle) key else "", minimap), "text/html", "UTF-8", null)
+            gtaMapHtml(if (useGoogle) key else "", minimap, pois), "text/html", "UTF-8", null)
     }
 
     private fun pushLocationToMap() {
@@ -615,8 +675,8 @@ class MainActivity : Activity() {
             "if(window.updatePos){window.updatePos($lat,$lng,$heading);}", null)
     }
 
-    private fun gtaMapHtml(key: String, minimap: Boolean): String {
-        if (key.isEmpty()) return gtaOsmHtml(minimap)
+    private fun gtaMapHtml(key: String, minimap: Boolean, pois: Boolean): String {
+        if (key.isEmpty()) return gtaOsmHtml(minimap, pois)
         // Mapa REAL do Google com estilo escuro tipo GTA: terra escura,
         // agua azul-petroleo, ruas apagadas, vias principais roxas,
         // sem POI/transito. Marcador = seta do jogador.
@@ -649,23 +709,38 @@ function initMap(){
   disableDefaultUI:true,gestureHandling:'greedy',backgroundColor:'#10101A'});
  // Sem marcador ate chegar posicao real (nada de seta no centro).
  if(window._pending)updatePos(window._pending[0],window._pending[1],window._pending[2]);
+ if(window._pendingDest)setDest(window._pendingDest[0],window._pendingDest[1]);
 }
 window.onResizeMap=function(){if(map&&window.google)google.maps.event.trigger(map,'resize');};
 window.addEventListener('resize',function(){setTimeout(window.onResizeMap,120);});
+var destMarker=null, menuOpen=false, savedZoom=16;
+window.setDest=function(lat,lng){
+ if(!map||!window.google){window._pendingDest=[lat,lng];return;}
+ if(!destMarker)destMarker=new google.maps.Marker({map:map});
+ destMarker.setMap(map); destMarker.setPosition({lat:lat,lng:lng});
+};
+window.clearDest=function(){if(destMarker)destMarker.setMap(null);};
+window.setPauseMode=function(on){};
+window.setPoiFilter=function(cat){};
+window.menuZoomOut=function(){menuOpen=true;
+ if(map){savedZoom=map.getZoom(); map.setZoom(11);}};
+window.menuZoomBack=function(){menuOpen=false;
+ if(map)map.setZoom(savedZoom||16);};
 window.clearPos=function(){if(marker)marker.setMap(null);};
 window.updatePos=function(lat,lng,heading){
  if(!map){window._pending=[lat,lng,heading];return;}
  var pos={lat:lat,lng:lng};
  if(!marker)marker=new google.maps.Marker({map:map,position:pos,icon:arrowIcon(0)});
  marker.setMap(map); marker.setPosition(pos);
- marker.setIcon(arrowIcon(heading>=0?heading:0)); map.panTo(pos);
+ marker.setIcon(arrowIcon(heading>=0?heading:0));
+ if(!menuOpen)map.panTo(pos);
 };
 </script></body></html>
 """.trimIndent().replace("__KEY__", key)
     }
 
 
-    private fun gtaOsmHtml(minimap: Boolean): String {
+    private fun gtaOsmHtml(minimap: Boolean, pois: Boolean): String {
         // Mapa REAL, GRATIS e OFFLINE: MapLibre GL JS + PMTiles
         // vetorial de Cianorte embutido no APK (dados OpenStreetMap
         // via Protomaps). Sem chave, sem internet, sem download de
@@ -696,69 +771,98 @@ window.updatePos=function(lat,lng,heading){
   color:#A855F7;font-size:26px;line-height:26px;pointer-events:none;
   text-shadow:0 0 4px #fff,0 0 8px #A855F7;z-index:6}
  @media (orientation:landscape){
-  #minimap-wrap{left:124px;bottom:16px;width:148px;height:148px}}
+  #minimap-wrap{left:12px;bottom:14px;width:148px;height:148px}}
  @media (orientation:portrait){
-  #minimap-wrap{left:12px;bottom:92px;width:150px;height:150px}
-  .maplibregl-ctrl-bottom-right{bottom:84px}}
+  #minimap-wrap{left:12px;bottom:14px;width:150px;height:150px}
+  .maplibregl-ctrl-bottom-right{bottom:70px}}
  .maplibregl-ctrl-attrib{background:rgba(10,10,16,.75)!important;color:#B8B8CC;font-size:10px}
  .maplibregl-ctrl-attrib a{color:#C9A7FF}
- .player-arrow{color:#A855F7;font-size:34px;line-height:34px;text-align:center;
-  text-shadow:0 0 4px #fff,0 0 8px #A855F7}
+ .player-arrow{color:#FFFFFF;font-size:34px;line-height:34px;text-align:center;
+  text-shadow:0 0 3px #000,0 0 7px #A855F7}
  #erro{color:#fff;font-family:sans-serif;padding:24px;display:none}
 </style></head><body><div id="map"></div>
 <div id="minimap-wrap" style="display:none"><div id="minimap"></div><div id="mini-arrow">▲</div><div id="mini-search" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#9AA7B4;font-size:30px;font-family:sans-serif;text-shadow:0 0 4px #000">?</div></div>
 <div id="erro"></div><script>
 var map=null, marker=null, dest=null, minimap=null, lastPos=null, lastHeading=-1;
 var SHOW_MINIMAP=__MINIMAP__;
+var SHOW_POIS=__POIS__;
 var SRC='pmtiles://cianorte.pmtiles';
 function gtaStyle(withLabels,mini){
  var styleSources={protomaps:{type:'vector',
    tiles:[SRC+'/{z}/{x}/{y}'],minzoom:0,maxzoom:15,
    bounds:[-52.76,-23.80,-52.46,-23.52],
    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Protomaps'},
-   route:{type:'geojson',data:{type:'FeatureCollection',features:[]}}};
+   route:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+   pois:{type:'geojson',data:{type:'FeatureCollection',features:[]}}};
  var layers=[
-   {id:'bg',type:'background',paint:{'background-color':'#10101A'}},
+   {id:'bg',type:'background',paint:{'background-color':'#0E0E13'}},
    {id:'earth',type:'fill',source:'protomaps','source-layer':'earth',
-    paint:{'fill-color':'#171722'}},
+    paint:{'fill-color':'#14141B'}},
    {id:'landuse',type:'fill',source:'protomaps','source-layer':'landuse',
     paint:{'fill-color':['match',['get','kind'],
-      ['park','forest','wood','grass','meadow'],'#14231A',
+      ['park','forest','wood','grass','meadow'],'#182A1C',
       ['hospital','school','university'],'#1E1E30','#1A1A28'],
      'fill-opacity':0.85}},
    {id:'water',type:'fill',source:'protomaps','source-layer':'water',
-    paint:{'fill-color':'#0B2A3A'}},
+    paint:{'fill-color':'#14313F'}},
    {id:'buildings',type:'fill',source:'protomaps','source-layer':'buildings',
-    minzoom:13,paint:{'fill-color':mini?'#1C1C2E':'#23233A',
+    minzoom:13,paint:{'fill-color':mini?'#1C1C26':'#20202C',
      'fill-opacity':mini?0.35:0.9}},
    {id:'roads-minor',type:'line',source:'protomaps','source-layer':'roads',
     filter:['in',['get','kind'],['literal',['minor_road','path']]],
     layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':mini?'#62628A':'#33334D',
+    paint:{'line-color':mini?'#7A7A92':'#3D3D4E',
      'line-width':mini?['interpolate',['linear'],['zoom'],13,1.6,15,4.5]
        :['interpolate',['linear'],['zoom'],10,0.6,15,3.5]}},
    {id:'roads-major',type:'line',source:'protomaps','source-layer':'roads',
     filter:['==',['get','kind'],'major_road'],
     layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':mini?'#9A9AC4':'#4C4C6E',
+    paint:{'line-color':mini?'#A8A8C0':'#62627E',
      'line-width':mini?['interpolate',['linear'],['zoom'],13,2.6,15,8]
        :['interpolate',['linear'],['zoom'],10,1.2,15,7]}},
    {id:'roads-highway',type:'line',source:'protomaps','source-layer':'roads',
     filter:['==',['get','kind'],'highway'],
     layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':mini?'#B26BFF':'#7C3AED',
+    paint:{'line-color':mini?'#B26BFF':'#8B5CF6',
      'line-width':mini?['interpolate',['linear'],['zoom'],13,3.4,15,10]
        :['interpolate',['linear'],['zoom'],10,1.8,15,10]}},
    {id:'boundaries',type:'line',source:'protomaps','source-layer':'boundaries',
     paint:{'line-color':'#3A3A55','line-width':1,'line-dasharray':[3,2]}},
    {id:'route',type:'line',source:'route',
     layout:{'line-cap':'round'},
-    paint:{'line-color':'#A855F7','line-width':5,'line-dasharray':[2,1.6]}},
+    paint:{'line-color':'#A855F7','line-width':4,'line-dasharray':[2,1.6]}},
    {id:'waypoint',type:'circle',source:'route',
     filter:['==',['geometry-type'],'Point'],
-    paint:{'circle-radius':9,'circle-color':'#A855F7',
+    paint:{'circle-radius':7,'circle-color':'#A855F7',
      'circle-stroke-color':'#FFFFFF','circle-stroke-width':3}},
   ];
+ if(SHOW_POIS){
+  // Blips de comercio estilo GTA: icone redondo colorido por
+  // categoria, gerado em canvas (sem rede/emoji). Mapa principal:
+  // categorias principais aparecem de longe, o resto so de perto,
+  // para nao poluir. Mini mapa: bolinhas coloridas menores.
+  if(mini){
+   layers.push({id:'poi-blips',type:'circle',source:'pois',
+    paint:{'circle-radius':3.5,'circle-color':['get','color'],
+     'circle-stroke-color':'#FFFFFF','circle-stroke-width':1.2}});
+  }else{
+   // v10: blips PEQUENOS estilo referencias GTA (icone ~20px,
+   // nao circulo gigante com letra). Colisao ligada: em area
+   // densa o MapLibre esconde os menos prioritarios em vez de
+   // empilhar um em cima do outro.
+   var blipSize=['interpolate',['linear'],['zoom'],11.5,0.42,15,0.58,17,0.72];
+   layers.push({id:'poi-blips-major',type:'symbol',source:'pois',minzoom:11.5,
+    filter:['in',['get','cat'],['literal',['mercado','posto','saude','banco','restaurante','farmacia']]],
+    layout:{'icon-image':['get','icon'],'icon-size':blipSize,
+     'symbol-sort-key':['get','prio'],
+     'icon-allow-overlap':false,'icon-ignore-placement':false}});
+   layers.push({id:'poi-blips',type:'symbol',source:'pois',minzoom:13.5,
+    filter:['!',['in',['get','cat'],['literal',['mercado','posto','saude','banco','restaurante','farmacia']]]],
+    layout:{'icon-image':['get','icon'],'icon-size':blipSize,
+     'symbol-sort-key':['get','prio'],
+     'icon-allow-overlap':false,'icon-ignore-placement':false}});
+  }
+ }
  if(withLabels){
   // v8: rotulos de rua tambem no mini mapa (zoom ~14,8, nomes
   // pequenos). Nada de minzoom invalido: camada omitida ou
@@ -785,11 +889,83 @@ function gtaStyle(withLabels,mini){
 }
 function routeData(pos){
  var feats=[];
- if(pos&&dest){
-  feats.push({type:'Feature',geometry:{type:'LineString',coordinates:[pos,dest]}});
+ if(dest){
+  if(pos)feats.push({type:'Feature',geometry:{type:'LineString',coordinates:[pos,dest]}});
   feats.push({type:'Feature',geometry:{type:'Point',coordinates:dest}});
  }
  return {type:'FeatureCollection',features:feats};
+}
+var CAT_STYLE={
+ mercado:'#22C55E',posto:'#F97316',restaurante:'#EF4444',
+ farmacia:'#EC4899',banco:'#EAB308',bar:'#A855F7',
+ loja:'#38BDF8',saude:'#F43F5E',escola:'#60A5FA',
+ igreja:'#E7E5E4',parque:'#4ADE80',academia:'#2DD4BF',
+ servicos:'#94A3B8'};
+var CAT_PRIO={posto:1,mercado:2,farmacia:3,saude:4,restaurante:5,banco:6,
+ loja:7,bar:8,escola:9,igreja:10,parque:11,academia:12,servicos:13};
+// Icone pequeno desenhado em canvas: circulo escuro com anel da
+// cor da categoria e silhueta branca simples (carrinho, bomba,
+// cruz, garfo...), legivel em ~20px, sem rede/emoji.
+function blipImage(cat){
+ var c=document.createElement('canvas'); c.width=48; c.height=48;
+ var g=c.getContext('2d'); var col=CAT_STYLE[cat]||'#38BDF8';
+ g.beginPath(); g.arc(24,24,15,0,Math.PI*2);
+ g.fillStyle='rgba(8,8,12,0.92)'; g.fill();
+ g.lineWidth=3.5; g.strokeStyle=col; g.stroke();
+ g.strokeStyle='#FFFFFF'; g.fillStyle='#FFFFFF'; g.lineWidth=2.6;
+ g.lineCap='round'; g.lineJoin='round';
+ function line(x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
+ function rect(x,y,w,h,fill){g.beginPath();g.rect(x,y,w,h);fill?g.fill():g.stroke();}
+ function circ(x,y,r,fill){g.beginPath();g.arc(x,y,r,0,Math.PI*2);fill?g.fill():g.stroke();}
+ if(cat==='mercado'){line(15,17,18,17);line(18,17,20,28);line(20,28,33,28);
+  line(19,21,33,21);line(33,21,32,28);circ(21,32,2,true);circ(31,32,2,true);}
+ else if(cat==='posto'){rect(17,15,11,18);rect(19,18,7,6,true);
+  line(28,19,32,23);line(32,23,32,31);}
+ else if(cat==='restaurante'){line(19,15,19,33);line(16,15,16,21);
+  line(22,15,22,21);line(16,21,22,21);line(30,15,30,33);
+  g.beginPath();g.arc(30,19,4,Math.PI,0);g.stroke();}
+ else if(cat==='farmacia'||cat==='saude'){rect(21,15,6,18,true);rect(15,21,18,6,true);}
+ else if(cat==='banco'){line(14,19,24,13);line(24,13,34,19);
+  line(17,22,17,30);line(24,22,24,30);line(31,22,31,30);line(14,33,34,33);}
+ else if(cat==='bar'){rect(17,18,13,15);g.beginPath();g.arc(33,25,4,-1.2,1.2);g.stroke();
+  circ(20,16,3,true);circ(26,15,3,true);}
+ else if(cat==='loja'){line(17,20,31,20);line(18,20,19,33);line(30,20,29,33);
+  line(19,33,29,33);g.beginPath();g.arc(24,20,4,Math.PI,0);g.stroke();}
+ else if(cat==='escola'){g.beginPath();g.moveTo(24,16);g.lineTo(35,21);
+  g.lineTo(24,26);g.lineTo(13,21);g.closePath();g.fill();
+  line(18,24,18,31);g.beginPath();g.arc(24,31,6,0,Math.PI);g.stroke();}
+ else if(cat==='igreja'){line(24,12,24,20);line(20,16,28,16);
+  line(16,24,24,18);line(24,18,32,24);rect(18,24,12,10);}
+ else if(cat==='parque'){circ(24,19,7,true);line(24,25,24,34);}
+ else if(cat==='academia'){line(14,24,34,24);rect(14,18,4,12,true);
+  rect(30,18,4,12,true);rect(19,20,3,8,true);rect(26,20,3,8,true);}
+ else{ // servicos: estrela/escudo
+  g.beginPath();for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5;
+   var r=i%2?4.5:10;var x=24+Math.cos(a)*r,y=24+Math.sin(a)*r;
+   i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();g.fill();}
+ return g.getImageData(0,0,48,48);
+}
+function loadPois(targetMap){
+ if(!SHOW_POIS||!targetMap)return;
+ fetch('https://launcher.local/pois.json').then(function(r){return r.json();})
+ .then(function(j){
+  var feats=j.pois.map(function(p,i){
+   var st=CAT_STYLE[p.cat]||'#38BDF8';
+   return {type:'Feature',
+    geometry:{type:'Point',coordinates:[p.lng,p.lat]},
+    properties:{idx:i,cat:p.cat,icon:'blip-'+p.cat,color:st,prio:CAT_PRIO[p.cat]||9}};
+  });
+  function apply(){
+   Object.keys(CAT_STYLE).forEach(function(cat){
+    var id='blip-'+cat;
+    if(!targetMap.hasImage(id))
+     targetMap.addImage(id,blipImage(cat));
+   });
+   var src=targetMap.getSource('pois');
+   if(src)src.setData({type:'FeatureCollection',features:feats});
+  }
+  if(targetMap.loaded())apply(); else targetMap.on('load',apply);
+ }).catch(function(e){console.log('pois: '+e.message);});
 }
 function initMap(){
  var protocol=new pmtiles.Protocol();
@@ -800,7 +976,7 @@ function initMap(){
    var file=new File([blob],'cianorte.pmtiles');
    protocol.add(new pmtiles.PMTiles(new pmtiles.FileSource(file)));
    map=new maplibregl.Map({container:'map',style:gtaStyle(true,false),
-    center:[-52.61,-23.66],zoom:14,minZoom:10,maxZoom:17,
+    center:[-52.61,-23.66],zoom:15,minZoom:10,maxZoom:17,
     maxBounds:[[-52.85,-23.89],[-52.37,-23.43]],
     attributionControl:{compact:true}});
    var el=document.createElement('div');
@@ -809,6 +985,15 @@ function initMap(){
    marker=new maplibregl.Marker({element:el,rotationAlignment:'map'})
     .setLngLat([-52.61,-23.66]).addTo(map);
    map.on('load',function(){window.onResizeMap();});
+   loadPois(map);
+   map.on('click',function(e){
+    var f=map.queryRenderedFeatures(e.point,
+     {layers:['poi-blips-major','poi-blips']});
+    if(f.length&&window.AndroidPoi){
+     AndroidPoi.onPoiTap(f[0].properties.idx); return;}
+    if(pauseMode&&window.AndroidPoi&&AndroidPoi.onMapTap)
+     AndroidPoi.onMapTap(e.lngLat.lat,e.lngLat.lng);
+   });
    if(SHOW_MINIMAP){
     // Segundo MapLibre pequeno, mesmo PMTiles embutido (mesmo
     // protocolo/arquivo ja carregado, sem rede nem 2o download).
@@ -820,6 +1005,7 @@ function initMap(){
      interactive:false,attributionControl:false,pixelRatio:1,
      fadeDuration:0,maxBounds:[[-52.85,-23.89],[-52.37,-23.43]]});
     minimap.on('load',function(){syncMinimap();window.onResizeMap();});
+    loadPois(minimap);
     minimap.on('error',function(e){console.log('minimap error: '+(e&&e.error&&e.error.message));});
    }
    if(window._pending)updatePos(window._pending[0],window._pending[1],window._pending[2]);
@@ -854,6 +1040,47 @@ if(window.ResizeObserver){
  new ResizeObserver(function(){if(map)map.resize();})
   .observe(document.getElementById('map'));
 }
+window.setDest=function(lat,lng){
+ dest=[lng,lat];
+ if(map){var src=map.getSource('route');
+  if(src)src.setData(routeData(lastPos));}
+ syncMinimap();
+};
+window.clearDest=function(){
+ dest=null;
+ if(map){var src=map.getSource('route');
+  if(src)src.setData(routeData(lastPos));}
+ syncMinimap();
+};
+var menuOpen=false, savedView=null, pauseMode=false;
+window.setPauseMode=function(on){pauseMode=!!on;};
+window.setPoiFilter=function(cat){
+ if(!map)return;
+ var major=['mercado','posto','saude','banco','restaurante','farmacia'];
+ try{
+  if(!cat){
+   map.setFilter('poi-blips-major',
+    ['in',['get','cat'],['literal',major]]);
+   map.setFilter('poi-blips',
+    ['!',['in',['get','cat'],['literal',major]]]);
+  }else{
+   map.setFilter('poi-blips-major',['==',['get','cat'],cat]);
+   map.setFilter('poi-blips',['==',['get','cat'],cat]);
+  }
+ }catch(e){}
+};
+window.menuZoomOut=function(){
+ menuOpen=true;
+ if(!map)return;
+ savedView={center:map.getCenter(),zoom:map.getZoom()};
+ map.easeTo({center:lastPos||[-52.61,-23.66],zoom:11.5,duration:900});
+};
+window.menuZoomBack=function(){
+ menuOpen=false;
+ if(!map)return;
+ if(lastPos)map.easeTo({center:lastPos,zoom:15,duration:900});
+ else if(savedView)map.easeTo({center:savedView.center,zoom:savedView.zoom,duration:900});
+};
 window.clearPos=function(){
  lastPos=null; lastHeading=-1;
  var a=document.getElementById('mini-arrow'); if(a)a.style.display='none';
@@ -875,12 +1102,366 @@ window.updatePos=function(lat,lng,heading){
  // Sem destino real definido, sem waypoint/rota inventados.
  var src=map.getSource('route');
  if(src)src.setData(routeData(pos));
- map.panTo(pos);
+ if(!menuOpen)map.panTo(pos);
  syncMinimap();
 };
 initMap();
 </script></body></html>
 """.trimIndent().replace("__MINIMAP__", minimap.toString())
+            .replace("__POIS__", pois.toString())
+    }
+
+    // ---------- v9: START / menu pausa GTA + missao + blips ----------
+
+    private var pauseMenuOpen = false
+    // v10: filtro da lista da tela START (null=categorias,
+    // "__near"=mais perto, senao categoria).
+    private var pauseFilter: String? = null
+    private var poiCardPoi: Pois.Poi? = null
+    private var poiCardCustom: Pair<Double, Double>? = null
+
+    private fun setupStartMenu() {
+        findViewById<Button>(R.id.btnStart).apply {
+            background = chipState(0xD9000000.toInt(), 0xFF7C3AED.toInt())
+            typeface = condensedBold()
+            setOnClickListener {
+                if (pauseMenuOpen) closePauseMenu() else openPauseMenu()
+            }
+        }
+        findViewById<Button>(R.id.btnPauseBack).apply {
+            typeface = condensedBold()
+            setOnClickListener { closePauseMenu() }
+        }
+        // Abas do topo estilo menu de pausa GTA V: MAPA selecionada
+        // (branco/preto), demais chips pretos com texto branco.
+        val tabs = listOf(
+            R.id.btnMenuMapa to { closePauseMenu() },
+            R.id.btnMenuApps to { closePauseMenu(); openAllApps() },
+            R.id.btnMenuMusica to {
+                closePauseMenu()
+                launchFirstPackage(listOf("com.spotify.music",
+                    "com.google.android.apps.youtube.music"))
+            },
+            R.id.btnMenuTelefone to {
+                closePauseMenu()
+                launchFirstPackage(listOf(
+                    "com.google.android.dialer", "com.android.dialer",
+                    "com.samsung.android.dialer", "com.whatsapp"))
+            },
+            R.id.btnMenuYoutube to {
+                closePauseMenu()
+                launchFirstPackage(listOf("com.google.android.youtube"))
+            },
+            R.id.btnMenuConfigurar to {
+                closePauseMenu()
+                startActivity(Intent(this, SettingsActivity::class.java))
+            },
+            R.id.btnMenuAtualizar to {
+                closePauseMenu(); Updater.check(this, manual = true)
+            }
+        )
+        for ((id, action) in tabs) {
+            findViewById<Button>(id).apply {
+                typeface = condensedBold()
+                val selected = id == R.id.btnMenuMapa
+                setTextColor(if (selected) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
+                background = chipState(
+                    if (selected) 0xFFFFFFFF.toInt() else 0xD9000000.toInt(),
+                    0xFF7C3AED.toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)
+                ).apply { marginEnd = dp(6) }
+                setOnClickListener { action() }
+            }
+        }
+        // Cartao do blip (preto GTA, sem dialogo cinza).
+        findViewById<TextView>(R.id.tvPoiName).typeface = condensedBold()
+        findViewById<Button>(R.id.btnPoiMission).apply {
+            typeface = condensedBold()
+            background = chipState(0xFF7C3AED.toInt(), 0xFF9D5CFF.toInt())
+            setOnClickListener {
+                val poi = poiCardPoi
+                val custom = poiCardCustom
+                hidePoiCard()
+                when {
+                    poi != null -> setMission(poi)
+                    custom != null -> setMissionDest(
+                        "Ponto no mapa", "custom", custom.first, custom.second)
+                }
+                if (pauseMenuOpen) closePauseMenu()
+            }
+        }
+        findViewById<Button>(R.id.btnPoiClose).apply {
+            typeface = condensedBold()
+            background = chipState(0xFF26262E.toInt(), 0xFF3A3A46.toInt())
+            setOnClickListener { hidePoiCard() }
+        }
+        findViewById<LinearLayout>(R.id.poiCard).background =
+            chipBg(0xE6000000.toInt(), 0xFF3A3A46.toInt())
+    }
+
+    private fun openPauseMenu() {
+        pauseMenuOpen = true
+        pauseFilter = null
+        hidePoiCard()
+        buildPauseList()
+        findViewById<View>(R.id.gtaPauseMenu).visibility = View.VISIBLE
+        // Mapa afasta para Cianorte inteira atras das abas/lista,
+        // igual tela de mapa do menu de pausa do GTA V.
+        gtaWebView?.evaluateJavascript(
+            "if(window.setPauseMode){window.setPauseMode(true);}" +
+            "if(window.setPoiFilter){window.setPoiFilter('');}" +
+            "if(window.menuZoomOut){window.menuZoomOut();}", null)
+    }
+
+    private fun closePauseMenu() {
+        if (!pauseMenuOpen) return
+        pauseMenuOpen = false
+        pauseFilter = null
+        hidePoiCard()
+        findViewById<View>(R.id.gtaPauseMenu).visibility = View.GONE
+        gtaWebView?.evaluateJavascript(
+            "if(window.setPauseMode){window.setPauseMode(false);}" +
+            "if(window.setPoiFilter){window.setPoiFilter('');}" +
+            "if(window.menuZoomBack){window.menuZoomBack();}", null)
+    }
+
+    /** Chip preto da lista da direita, estilo GTA V. */
+    private fun pauseChip(
+        icon: String, iconColor: Int, label: String, right: String,
+        accent: Boolean = false, onClick: () -> Unit
+    ): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            minimumHeight = dp(42)
+            isClickable = true; isFocusable = true
+            background = chipState(
+                if (accent) 0xE62A1450.toInt() else 0xD9000000.toInt(),
+                0xFF7C3AED.toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4) }
+            setOnClickListener { onClick() }
+        }
+        row.addView(TextView(this).apply {
+            text = icon; textSize = 15f; gravity = Gravity.CENTER
+            setTextColor(iconColor); typeface = condensedBold()
+            layoutParams = LinearLayout.LayoutParams(dp(26),
+                LinearLayout.LayoutParams.WRAP_CONTENT)
+        })
+        row.addView(TextView(this).apply {
+            text = label; textSize = 15f; maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(0xFFFFFFFF.toInt()); typeface = condensedBold()
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        if (right.isNotEmpty()) row.addView(TextView(this).apply {
+            text = right; textSize = 13f
+            setTextColor(0xFFB8B8CC.toInt()); typeface = condensedBold()
+        })
+        return row
+    }
+
+    private fun catIcon(cat: String): String = when (cat) {
+        "mercado" -> "🛒"; "posto" -> "⛽"; "restaurante" -> "🍔"
+        "farmacia" -> "✚"; "banco" -> "＄"; "bar" -> "🍺"
+        "loja" -> "🛍"; "saude" -> "♥"; "escola" -> "🎓"
+        "igreja" -> "✝"; "parque" -> "🌳"; "academia" -> "🏋"
+        else -> "★"
+    }
+
+    private fun catColor(cat: String): Int = try {
+        Color.parseColor(
+            Pois.CATEGORIES.firstOrNull { it.first == cat }?.third ?: "#38BDF8")
+    } catch (_: Exception) { 0xFF38BDF8.toInt() }
+
+    /**
+     * Lista da tela START: categorias -> lugares mais perto ->
+     * tocar marca a rota e volta para a home. E aqui que as rotas
+     * sao decididas (sem botao de missao na home, pedido do Jean).
+     */
+    private fun buildPauseList() {
+        val list = findViewById<LinearLayout>(R.id.pauseList) ?: return
+        val title = findViewById<TextView>(R.id.tvPauseListTitle)
+        title.typeface = condensedBold()
+        title.background = chipBg(0xD9000000.toInt())
+        list.removeAllViews()
+        val pois = Pois.load(this)
+        val filter = pauseFilter
+        if (filter == null) {
+            title.text = "LOCAIS"
+            missionDest?.let { dest ->
+                list.addView(pauseChip("✕", 0xFFF43F5E.toInt(),
+                    "Cancelar rota", dest.name, accent = true) {
+                    cancelMission(); buildPauseList()
+                })
+            }
+            if (pois.isNotEmpty()) {
+                list.addView(pauseChip("◎", 0xFF7CFC90.toInt(),
+                    "Mais perto de mim", "") {
+                    pauseFilter = "__near"; buildPauseList()
+                })
+                for ((cat, label, _) in Pois.CATEGORIES) {
+                    val inCat = pois.filter { it.cat == cat }
+                    if (inCat.isEmpty()) continue
+                    val nearest = inCat.mapNotNull { poiDistance(it) }.minOrNull()
+                    list.addView(pauseChip(catIcon(cat), catColor(cat),
+                        label, if (nearest != null)
+                            Pois.formatDistance(nearest) else "${inCat.size}") {
+                        pauseFilter = cat
+                        gtaWebView?.evaluateJavascript(
+                            "if(window.setPoiFilter){window.setPoiFilter('$cat');}",
+                            null)
+                        buildPauseList()
+                    })
+                }
+            } else {
+                list.addView(pauseChip("!", 0xFFFFB703.toInt(),
+                    "Sem locais no mapa offline", "") {})
+            }
+        } else {
+            val inCat = if (filter == "__near") pois
+                else pois.filter { it.cat == filter }
+            title.text = if (filter == "__near") "MAIS PERTO"
+                else Pois.categoryLabel(filter).uppercase(Locale("pt", "BR"))
+            list.addView(pauseChip("‹", 0xFFFFFFFF.toInt(),
+                "Categorias", "", accent = true) {
+                pauseFilter = null
+                gtaWebView?.evaluateJavascript(
+                    "if(window.setPoiFilter){window.setPoiFilter('');}", null)
+                buildPauseList()
+            })
+            val sorted = inCat.sortedBy { poiDistance(it) ?: Double.MAX_VALUE }
+                .take(15)
+            for (poi in sorted) {
+                list.addView(pauseChip(catIcon(poi.cat), catColor(poi.cat),
+                    poi.displayName,
+                    Pois.formatDistance(poiDistance(poi))) {
+                    setMission(poi); closePauseMenu()
+                })
+            }
+        }
+        findViewById<ScrollView>(R.id.pauseListScroll)?.scrollTo(0, 0)
+    }
+
+    private fun missionDistance(): Double? {
+        val dest = missionDest ?: return null
+        val lat = lastLat; val lng = lastLng
+        if (!hasRealFix || lat == null || lng == null) return null
+        return Pois.distanceMeters(lat, lng, dest.lat, dest.lng)
+    }
+
+    /**
+     * v10: chip discreto na home (sem botao de missao). So aparece
+     * com rota ativa: "2,8 km • Auto Posto Ipiranga".
+     */
+    private fun updateMissionBar() {
+        val chip = findViewById<TextView>(R.id.tvMission) ?: return
+        val dest = missionDest
+        when {
+            System.currentTimeMillis() < missionDoneUntilMs -> {
+                chip.visibility = View.VISIBLE
+                chip.text = "MISSÃO CONCLUÍDA"
+            }
+            dest != null -> {
+                chip.visibility = View.VISIBLE
+                val d = missionDistance()
+                chip.text = if (d != null)
+                    "${Pois.formatDistance(d)}  •  ${dest.name}"
+                else dest.name
+            }
+            else -> chip.visibility = View.GONE
+        }
+    }
+
+    private fun pushMissionToMap() {
+        val web = gtaWebView ?: return
+        if (loadedMapsKey == null) return
+        val dest = missionDest
+        if (dest == null) {
+            web.evaluateJavascript("if(window.clearDest){window.clearDest();}", null)
+        } else {
+            web.evaluateJavascript(
+                "if(window.setDest){window.setDest(${dest.lat},${dest.lng});}", null)
+        }
+    }
+
+    private fun setMission(poi: Pois.Poi) =
+        setMissionDest(poi.displayName, poi.cat, poi.lat, poi.lng)
+
+    private fun setMissionDest(name: String, cat: String, lat: Double, lng: Double) {
+        missionDest = LauncherPrefs.Destination(name, cat, lat, lng)
+        missionArrivedShown = false
+        missionDoneUntilMs = 0L
+        LauncherPrefs.setDestination(this, missionDest)
+        pushMissionToMap()
+        updateMissionBar()
+    }
+
+    private fun cancelMission() {
+        missionDest = null
+        missionArrivedShown = false
+        LauncherPrefs.setDestination(this, null)
+        pushMissionToMap()
+        updateMissionBar()
+    }
+
+    private fun checkMissionArrival() {
+        val dest = missionDest ?: return
+        if (missionArrivedShown) return
+        val d = missionDistance() ?: return
+        if (d <= 50.0) {
+            missionArrivedShown = true
+            missionDoneUntilMs = System.currentTimeMillis() + 8000L
+            val name = dest.name
+            missionDest = null
+            LauncherPrefs.setDestination(this, null)
+            pushMissionToMap()
+            updateMissionBar()
+            handler.postDelayed({ updateMissionBar() }, 8200L)
+            // Sem dialogo cinza: aviso curto + chip na home.
+            Toast.makeText(this, "Missão concluída: $name",
+                Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun poiDistance(poi: Pois.Poi): Double? {
+        val lat = lastLat; val lng = lastLng
+        if (!hasRealFix || lat == null || lng == null) return null
+        return Pois.distanceMeters(lat, lng, poi.lat, poi.lng)
+    }
+
+    private fun hidePoiCard() {
+        poiCardPoi = null; poiCardCustom = null
+        findViewById<View>(R.id.poiCard)?.visibility = View.GONE
+    }
+
+    /** Toque num blip: cartao preto estilo GTA (sem dialogo). */
+    private fun showPoiCard(index: Int) {
+        val poi = Pois.load(this).getOrNull(index) ?: return
+        poiCardPoi = poi; poiCardCustom = null
+        findViewById<TextView>(R.id.tvPoiName).text = poi.displayName
+        val dist = poiDistance(poi)
+        findViewById<TextView>(R.id.tvPoiInfo).text =
+            Pois.categoryLabel(poi.cat) + "  •  " +
+            if (dist != null) Pois.formatDistance(dist) else "-- (sem GPS)"
+        findViewById<View>(R.id.poiCard).visibility = View.VISIBLE
+    }
+
+    /** Toque em ponto vazio do mapa de pausa: destino livre. */
+    private fun showCustomWaypointCard(lat: Double, lng: Double) {
+        poiCardPoi = null; poiCardCustom = lat to lng
+        findViewById<TextView>(R.id.tvPoiName).text = "Ponto no mapa"
+        val d = if (hasRealFix && lastLat != null && lastLng != null)
+            Pois.distanceMeters(lastLat!!, lastLng!!, lat, lng) else null
+        findViewById<TextView>(R.id.tvPoiInfo).text =
+            "Destino livre  •  " +
+            if (d != null) Pois.formatDistance(d) else "-- (sem GPS)"
+        findViewById<View>(R.id.poiCard).visibility = View.VISIBLE
     }
 
     private fun updateClock() {

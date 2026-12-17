@@ -1,0 +1,18 @@
+Car Launcher v10 — redesign visual estilo GTA V, só START
+
+- Home minimalista: sem botão de missão, sem dock, sem radar
+  circular. Só mapa seguindo você, relógio/velocidade e o botão
+  START. Com rota ativa, chip discreto com a distância.
+- START abre a tela de mapa de pausa igual GTA V: mapa afastado,
+  abas no topo (MAPA, APPS, MÚSICA, TELEFONE, YOUTUBE, CONFIGURAR,
+  ATUALIZAR) e lista de locais em chips pretos à direita.
+- Rotas decididas na tela START: categoria → lugar mais perto →
+  tocar marca o destino e volta para a home. Cancelar rota lá
+  também. Tocar num blip ou em ponto vazio do mapa também marca.
+- Blips pequenos estilo GTA (carrinho, posto, farmácia, banco...),
+  sem empilhar um em cima do outro.
+- Sem diálogos cinza do Android no fluxo GTA.
+- Mapa offline de Cianorte embutido, GPS real, atualizador interno.
+
+Rota é linha reta até o destino (ainda não é navegação curva a
+curva). Instale por cima da v9.

@@ -9,6 +9,156 @@ inicial (`HOME`). Se der ruim, desinstala e volta a interface original —
 sem risco de travar a central.
 
 
+## v10 — redesign visual GTA V + só START (16/12/2026)
+
+APK: `car-launcher-v10.apk` (versionCode 10 / versionName 1.0,
+**4,0 MB**), ao lado deste projeto. APKs v1-v9 mantidos intactos.
+Instale por cima da v9 no celular (mesma assinatura debug).
+
+O Jean testou a v9: o funcionamento rolou (missão até o Auto Posto
+Ipiranga, 2,8 km), mas o layout ficou feio — seletor de missão em
+caixa cinza do Android, menu START só texto branco flutuando, blips
+gigantes um em cima do outro e barra de missão larga. Correção dele,
+com referências dos mini mapas GTA e da tela de mapa do GTA V:
+**remover o botão de escolher missão; só o START**, que vai para o
+mapa com as opções marcadas — as rotas são decididas lá, e o menu
+também fica lá.
+
+**Home minimalista (só START):** sem botão/pill de missão, sem dock,
+sem radar circular por padrão. Só o mapa-radar seguindo o jogador
+(zoom 15), seta branca do jogador, blips pequenos, relógio/
+velocidade/status GPS no canto superior direito e um único botão
+**▶ START** no canto inferior direito. Com rota ativa, um chip preto
+discreto no canto inferior esquerdo mostra só `2,8 km • Auto Posto
+Ipiranga` (não clicável).
+
+**START = tela de mapa de pausa estilo GTA V:** o mapa afasta para
+Cianorte inteira (estilo escuro: terra quase preta, ruas cinza) e
+por cima entram: **abas no topo** (MAPA selecionada em branco/preto,
+APPS, MÚSICA, TELEFONE, YOUTUBE, CONFIGURAR, ATUALIZAR), **lista à
+direita em chips pretos** com texto branco e ícone (categorias de
+locais com distância do mais perto; tocar numa categoria filtra os
+blips no mapa e lista os lugares mais perto com nome + distância;
+tocar num lugar marca a rota e volta para a home; **Cancelar rota**
+quando há rota ativa), chip **CIANORTE** no canto inferior esquerdo
+e barra de dicas embaixo (`‹ VOLTAR • Toque num local p/ marcar
+destino • Pinça p/ zoom`). No retrato a lista vira folha inferior
+com rolagem e as abas rolam na horizontal. Tocar num blip abre
+cartão preto estilo GTA (nome, categoria, distância, **MARCAR
+DESTINO**); tocar em ponto vazio do mapa de pausa marca destino
+livre. Voltar/START de novo/botão voltar do Android fecha e o mapa
+aproxima de volta para o jogador, com waypoint + linha roxa
+tracejada (**linha reta, placeholder — não é navegação curva a
+curva**), distância atualizando e chegada a ~50 m concluindo.
+
+**Blips redesenhados:** ícones pequenos (~20 px) desenhados em
+canvas — carrinho, bomba de posto, cruz, garfo, banco, caneca,
+sacola, coração, capelo, igreja, árvore, haltere, estrela — círculo
+escuro com anel da cor da categoria e silhueta branca, igual às
+referências. Colisão ligada no MapLibre: em área densa os menos
+prioritários somem em vez de empilhar. Categorias principais
+aparecem de longe (zoom 11,5), o resto de perto (13,5).
+
+**Sem diálogos cinza no fluxo GTA:** seletor de missão removido,
+cartão do blip e menus em chips pretos com fonte condensada,
+permissão de localização pedida direto (status no HUD explica) e
+missão concluída vira aviso curto + chip na home.
+
+Mantidos: GPS real sem seta falsa, mapa offline PMTiles + 101 POIs,
+atualizador via GitHub `JeanVCN/gta-launcher-`, temas não-GTA,
+toggles em Configurar (blips, mini mapa circular opcional desligado
+por padrão), retrato + paisagem.
+
+**Como testar:** instalar por cima da v9 → home só com START (print
+vertical + horizontal) → **START** (mapa afastado, abas, lista à
+direita; print) → escolher categoria → lugar → rota na home com
+chip de distância → START de novo e **Cancelar rota**.
+
+Limites honestos: rota em linha reta; comércio fora do
+OpenStreetMap não aparece; sem aparelho real na VM, validação
+visual é nos prints do Jean. Nada enviado ao GitHub (deploy key
+pendente).
+
+## v9 — blips de comércio GTA + missão funcional + menu START (16/12/2026)
+
+APK: `car-launcher-v9.apk` (versionCode 9 / versionName 0.9,
+**4,0 MB**), ao lado deste projeto. APKs v1-v8 mantidos intactos.
+Instale por cima da v8 no celular (mesma assinatura debug).
+
+Pedidos do Jean no print das 23:00 (GPS já funcionando: 0 km/h,
+±3 m, seta na rua dele): a barra da missão era grande e não fazia
+nada, faltavam os **pontos de comércio no estilo do jogo**; e os
+botões do dock não estavam legais — minimalista, só um **START**,
+que afasta o mapa e mostra as opções igual menu de pausa do GTA.
+
+**Blips de comércio (offline):** a camada `pois` do PMTiles
+embutido foi inspecionada e extraída aqui para `assets/pois.json`:
+**101 pontos, 97 com nome** — escola 20, igreja 15, parque/praça
+15, academia/esporte 10, farmácia 9, mercado 7, saúde 7, posto 5,
+restaurante/lanche 5, loja 3, serviços 3, banco 1, bar 1. É a
+mesma base OpenStreetMap do mapa (conferido também via Overpass:
+o OSM de Cianorte é esparso em comércio, então só aparece o que
+está mapeado — nenhum ponto inventado). Ícones redondos coloridos
+por categoria, gerados em canvas no aparelho (sem rede/emoji):
+categorias principais (mercado, posto, saúde, banco, restaurante,
+farmácia) aparecem de longe, o resto só de perto, para não
+poluir; no mini mapa são bolinhas coloridas menores. Tocar num
+blip abre o cartão do ponto (nome, categoria, distância do GPS)
+com **Definir como missão**. Liga/desliga em ⚙ Configurar →
+**Pontos de comércio (blips GTA)**, padrão ligado.
+
+**Missão menor e funcional:** a barra virou uma pill compacta de
+uma linha (13-14sp), sem cobrir mini mapa nem START. Tocar nela
+abre o seletor de destino: **Mais perto de mim** ou por categoria
+(mercado, posto, restaurante, farmácia, banco, bar, loja...), com
+os pontos mais próximos, nome + distância (sem GPS, distância
+`--` e o destino ainda é definido). Escolhido o destino: waypoint
+roxo no mapa e no mini mapa, linha roxa tracejada até ele
+(**linha reta, placeholder — não é navegação curva a curva**),
+pill mostra `MISSÃO: Vá até <nome> • X m/km` atualizando com o
+GPS, destino persiste ao fechar/abrir, **Cancelar missão** no
+seletor, e chegando a ~50 m: "Missão concluída!".
+
+**Sem radar circular por padrão:** como o Jean colocou, a tela da
+multimídia **é** o mini mapa do GTA. O mapa principal segue o
+jogador de perto (zoom 15, seta no centro, blips e nomes de rua
+legíveis) e o círculo some, liberando a tela. Quem sentir falta
+religa em ⚙ Configurar → **Mini mapa circular** (migração única
+desliga o padrão ligado das v6-v8; depois vale a sua escolha).
+
+**START / menu de pausa:** dock inferior/lateral removido da home
+GTA. Home minimalista: mapa-radar em tela cheia, relógio/velocidade/
+status GPS, pill da missão e um único botão **▶ START** no canto
+inferior direito. START afasta o mapa (zoom ~11,5, Cianorte
+inteira) atrás de overlay escuro translúcido com as opções
+**Continuar, Mapa, Apps, Música, Telefone, YouTube, Configurar,
+Atualizar** (toque destaca em roxo). Continuar/Mapa/START de novo/
+voltar do Android fecha e o mapa volta animado para perto de você.
+Apps, configurações e atualizador continuam acessíveis pelo menu.
+Temas não-GTA seguem como estavam. No modo opcional Google Maps
+não há blips (só no mapa offline padrão); missão/START funcionam.
+
+Como testar:
+
+1. Instale a v9 por cima da v8. Home GTA sem dock e sem radar
+   circular (a tela é o mini mapa), só START no
+   canto inferior direito; blips coloridos de comércio ao redor.
+   Print na vertical e na horizontal.
+2. Toque num blip → cartão com nome/distância → **Definir como
+   missão**: waypoint + linha roxa, pill com distância.
+3. Toque na pill da missão → escolha por categoria (ex.: Posto)
+   ou **Mais perto de mim**; ande um pouco e veja a distância
+   mudar. Cancele pelo mesmo seletor.
+4. Toque **START**: mapa afasta, menu de pausa aparece. Print.
+   **Continuar** volta o mapa para perto de você.
+
+Limites honestos: sem aparelho real na VM (validação visual é nos
+prints do Jean; Chromium headless aqui não cria WebGL, então a
+prova do mapa é estrutural: sintaxe JS, POIs extraídos e
+conferidos, APK assinado/verificado). Rota é linha reta até o
+destino, não curva a curva. Comércio fora do OpenStreetMap não
+aparece.
+
 ## v8 — localização real (sem seta falsa) + mini mapa legível + atualizador (16/12/2026)
 
 APK: `car-launcher-v8.apk` (versionCode 8 / versionName 0.8,

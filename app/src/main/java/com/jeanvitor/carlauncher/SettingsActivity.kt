@@ -80,7 +80,8 @@ class SettingsActivity : Activity() {
         addSection("Mostrar na tela inicial")
         addSwitch("Relógio e data", LauncherPrefs.KEY_SHOW_CLOCK, true)
         addSwitch("Velocímetro GPS", LauncherPrefs.KEY_SHOW_SPEED, true)
-        addSwitch("Mini mapa GTA (radar circular)", LauncherPrefs.KEY_SHOW_MINIMAP, true)
+        addSwitch("Mini mapa circular (opcional; a tela já é o radar)", LauncherPrefs.KEY_SHOW_MINIMAP, false)
+        addSwitch("Pontos de comércio (blips GTA)", LauncherPrefs.KEY_SHOW_POIS, true)
 
         addSection("Tamanho dos ícones / grade")
         iconNormalBtn = bigButton("Normal  (4 colunas)") {
@@ -200,7 +201,20 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, "Chave salva. Volte e escolha o tema GTA Missão.", Toast.LENGTH_LONG).show()
         })
 
-        addSection("Texto da missão (tema GTA)")
+        addSection("Missão GTA")
+        val missionHint = TextView(this).apply {
+            text = "Na tela GTA, toque na barrinha da missão para " +
+                "escolher um destino (mercado, posto, farmácia...) " +
+                "ou toque num blip de comércio no mapa. O destino " +
+                "fica marcado com waypoint roxo e a distância " +
+                "atualiza com o GPS. O botão START abre o menu " +
+                "de pausa estilo GTA, com o mapa afastado."
+            textSize = 15f
+            setPadding(0, 0, 0, 10)
+        }
+        sectionLabels += missionHint
+        root.addView(missionHint)
+        addSection("Texto da missão (tema GTA, sem destino ativo)")
         val missionEdit = EditText(this).apply {
             hint = "MISSÃO: Vá até o destino"
             setText(LauncherPrefs.missionText(this@SettingsActivity))

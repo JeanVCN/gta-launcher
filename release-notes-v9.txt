@@ -1,0 +1,22 @@
+Car Launcher v9 — blips de comércio GTA + missão funcional + menu START
+
+- Pontos de comércio no mapa, estilo blips do GTA: mercado, posto,
+  restaurante, farmácia, banco, bar, loja, saúde, escola, igreja,
+  parque, academia e serviços de Cianorte (101 pontos do
+  OpenStreetMap, offline, sem baixar nada). Toque num blip para
+  ver nome/distância e definir como missão.
+- Barra da missão menor e funcional: toque para escolher destino
+  por categoria ou pelo mais perto; waypoint roxo, linha até o
+  destino, distância atualizando com o GPS e "Missão concluída!"
+  ao chegar. Destino fica salvo ao fechar o app.
+- Home GTA minimalista: sem dock de botões, só o botão START no
+  canto. START afasta o mapa e abre o menu de pausa estilo GTA
+  (Continuar, Mapa, Apps, Música, Telefone, YouTube, Configurar,
+  Atualizar).
+- Sem radar circular por padrão: a tela da central é o mini mapa
+  do GTA, seguindo você de perto com os blips marcados. Dá para
+  religar o círculo em Configurar, se sentir falta.
+- Mantém: GPS real sem seta falsa,
+  mapa offline de Cianorte embutido e atualizador pelo GitHub.
+
+Instale por cima da v8 (mesma assinatura, mantém configurações).
