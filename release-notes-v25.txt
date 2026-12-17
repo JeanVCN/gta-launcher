@@ -1,0 +1,4 @@
+Car Launcher v25 — player compacto
+
+- Player menor no canto superior esquerdo, sem ocupar
+  meia tela.

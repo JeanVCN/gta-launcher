@@ -91,7 +91,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:paddingTop="8dp"
+            android:paddingTop="6dp"
             android:text=""
             android:textColor="#FFB703"
             android:textSize="13sp" />
@@ -390,18 +390,18 @@
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
             android:layout_marginStart="12dp"
-            android:layout_marginTop="64dp"
+            android:layout_marginTop="56dp"
             android:orientation="vertical"
             android:background="#E6000000"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:paddingTop="8dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="6dp"
             android:paddingBottom="6dp">
-            <TextView android:id="@+id/tvTrack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="230dp" android:ellipsize="end" android:singleLine="true" android:text="♪ —" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvTrack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="170dp" android:ellipsize="end" android:singleLine="true" android:text="♪ —" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
-                <Button android:id="@+id/btnMiniPrev" android:layout_width="56dp" android:layout_height="44dp" android:minWidth="56dp" android:text="|◀◀" android:textSize="15sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="#00000000" />
-                <Button android:id="@+id/btnMiniPlay" android:layout_width="56dp" android:layout_height="44dp" android:minWidth="56dp" android:text="▶❚❚" android:textSize="15sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="#00000000" />
-                <Button android:id="@+id/btnMiniNext" android:layout_width="56dp" android:layout_height="44dp" android:minWidth="56dp" android:text="▶▶|" android:textSize="15sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="#00000000" />
+                <Button android:id="@+id/btnMiniPrev" android:layout_width="48dp" android:layout_height="40dp" android:minWidth="48dp" android:text="|◀◀" android:textSize="15sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="#00000000" />
+                <Button android:id="@+id/btnMiniPlay" android:layout_width="48dp" android:layout_height="40dp" android:minWidth="48dp" android:text="▶❚❚" android:textSize="15sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="#00000000" />
+                <Button android:id="@+id/btnMiniNext" android:layout_width="48dp" android:layout_height="40dp" android:minWidth="48dp" android:text="▶▶|" android:textSize="15sp" android:textStyle="bold" android:textColor="#FFFFFF" android:background="#00000000" />
             </LinearLayout>
         </LinearLayout>
 
