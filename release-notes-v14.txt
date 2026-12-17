@@ -1,0 +1,13 @@
+Car Launcher v14 — visual GTA aprovado em conceito
+
+- Blips quadradinhos coloridos com glifo branco, estilo GTA
+  (antes: circulo escuro com anel colorido).
+- Seta do jogador branca com contorno preto, chevron de jogo
+  (antes: triangulo roxo com brilho).
+- Menu START: chips com icone colorido igual ao blip, nome e
+  distancia em duas linhas.
+- Toque em icone: na home abre o cartao com MARCAR DESTINO
+  (confirmacao); no menu START marca a rota direto e volta,
+  igual ao mapa de pausa do GTA.
+
+Atualize pela engrenagem ⚙ → Atualizar o launcher.

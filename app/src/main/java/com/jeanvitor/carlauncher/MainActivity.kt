@@ -779,8 +779,8 @@ window.updatePos=function(lat,lng,heading){
  #minimap{width:100%;height:100%}
  #minimap .maplibregl-ctrl{display:none}
  #mini-arrow{position:absolute;left:50%;top:50%;display:none;transform:translate(-50%,-54%);
-  color:#A855F7;font-size:26px;line-height:26px;pointer-events:none;
-  text-shadow:0 0 4px #fff,0 0 8px #A855F7;z-index:6}
+  color:#FFFFFF;font-size:26px;line-height:26px;pointer-events:none;
+  text-shadow:0 0 3px #000,1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000;z-index:6}
  @media (orientation:landscape){
   #minimap-wrap{left:12px;bottom:14px;width:148px;height:148px}}
  @media (orientation:portrait){
@@ -788,8 +788,8 @@ window.updatePos=function(lat,lng,heading){
   .maplibregl-ctrl-bottom-right{bottom:70px}}
  .maplibregl-ctrl-attrib{background:rgba(10,10,16,.75)!important;color:#B8B8CC;font-size:10px;pointer-events:none}
  .maplibregl-ctrl-attrib a{color:#C9A7FF}
- .player-arrow{color:#FFFFFF;font-size:34px;line-height:34px;text-align:center;
-  text-shadow:0 0 3px #000,0 0 7px #A855F7}
+ .player-arrow{width:38px;height:38px;pointer-events:none;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
  #erro{color:#fff;font-family:sans-serif;padding:24px;display:none}
 </style></head><body><div id="map"></div>
 <div id="minimap-wrap" style="display:none"><div id="minimap"></div><div id="mini-arrow">▲</div><div id="mini-search" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#9AA7B4;font-size:30px;font-family:sans-serif;text-shadow:0 0 4px #000">?</div></div>
@@ -925,15 +925,16 @@ var CAT_STYLE={
  servicos:'#94A3B8'};
 var CAT_PRIO={posto:1,mercado:2,farmacia:3,saude:4,restaurante:5,banco:6,
  loja:7,bar:8,escola:9,igreja:10,parque:11,academia:12,servicos:13};
-// Icone pequeno desenhado em canvas: circulo escuro com anel da
-// cor da categoria e silhueta branca simples (carrinho, bomba,
-// cruz, garfo...), legivel em ~20px, sem rede/emoji.
+// v14 (conceito aprovado pelo Jean): blip QUADRADINHO colorido
+// estilo GTA, glifo branco por cima (carrinho, bomba, cruz,
+// garfo...), legivel em ~20px, sem rede/emoji.
 function blipImage(cat){
  var c=document.createElement('canvas'); c.width=48; c.height=48;
  var g=c.getContext('2d'); var col=CAT_STYLE[cat]||'#38BDF8';
- g.beginPath(); g.arc(24,24,15,0,Math.PI*2);
- g.fillStyle='rgba(8,8,12,0.92)'; g.fill();
- g.lineWidth=3.5; g.strokeStyle=col; g.stroke();
+ g.beginPath();
+ if(g.roundRect)g.roundRect(7,7,34,34,7); else g.rect(7,7,34,34);
+ g.fillStyle=col; g.fill();
+ g.lineWidth=2.5; g.strokeStyle='rgba(0,0,0,0.85)'; g.stroke();
  g.strokeStyle='#FFFFFF'; g.fillStyle='#FFFFFF'; g.lineWidth=2.6;
  g.lineCap='round'; g.lineJoin='round';
  function line(x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
@@ -1002,7 +1003,11 @@ function initMap(){
     maxBounds:[[-52.85,-23.89],[-52.37,-23.43]],
     attributionControl:false});
    var el=document.createElement('div');
-   el.className='player-arrow'; el.textContent='▲';
+   el.className='player-arrow';
+   // v14: chevron branco com contorno preto, seta do jogador GTA.
+   el.innerHTML='<svg width="38" height="38" viewBox="0 0 38 38">'
+    +'<path d="M19 3 L33 32 L19 25 L5 32 Z" fill="#FFFFFF" '
+    +'stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/></svg>';
    el.style.display='none'; // sem fix real, sem seta (v8)
    marker=new maplibregl.Marker({element:el,rotationAlignment:'map'})
     .setLngLat([-52.61,-23.66]).addTo(map);
@@ -1284,23 +1289,30 @@ initMap();
             ).apply { topMargin = dp(4) }
             setOnClickListener { onClick() }
         }
+        // v14: icone em quadradinho colorido igual ao blip do
+        // mapa, nome e distancia empilhados em duas linhas.
         row.addView(TextView(this).apply {
             text = icon; textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(iconColor); typeface = condensedBold()
-            layoutParams = LinearLayout.LayoutParams(dp(26),
-                LinearLayout.LayoutParams.WRAP_CONTENT)
+            setTextColor(0xFFFFFFFF.toInt()); typeface = condensedBold()
+            background = chipBg(iconColor)
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
+                .apply { marginEnd = dp(10) }
         })
-        row.addView(TextView(this).apply {
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        texts.addView(TextView(this).apply {
             text = label; textSize = 15f; maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setTextColor(0xFFFFFFFF.toInt()); typeface = condensedBold()
-            layoutParams = LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
-        if (right.isNotEmpty()) row.addView(TextView(this).apply {
-            text = right; textSize = 13f
+        if (right.isNotEmpty()) texts.addView(TextView(this).apply {
+            text = right; textSize = 12f
             setTextColor(0xFFB8B8CC.toInt()); typeface = condensedBold()
         })
+        row.addView(texts)
         return row
     }
 
@@ -1478,9 +1490,17 @@ initMap();
         findViewById<View>(R.id.poiCard)?.visibility = View.GONE
     }
 
-    /** Toque num blip: cartao preto estilo GTA (sem dialogo). */
+    /**
+     * Toque num blip. v14 (decisao do Jean): na home abre o
+     * cartao com MARCAR DESTINO (confirmacao, sem tracar direto
+     * dirigindo); no menu START marca a rota direto e volta,
+     * igual ao mapa de pausa do GTA.
+     */
     private fun showPoiCard(index: Int) {
         val poi = Pois.load(this).getOrNull(index) ?: return
+        if (pauseMenuOpen) {
+            setMission(poi); closePauseMenu(); return
+        }
         poiCardPoi = poi; poiCardCustom = null
         findViewById<TextView>(R.id.tvPoiName).text = poi.displayName
         val dist = poiDistance(poi)
