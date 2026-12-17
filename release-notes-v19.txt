@@ -1,0 +1,11 @@
+Car Launcher v19 — rota de verdade (online), radio a vista
+
+- Rota calculada online via OSRM (base OpenStreetMap, sem
+  chave), seguindo ruas e avenidas de verdade. O grafo
+  offline da v17 gerava zigzag pelo mato e foi aposentado.
+  Sem internet, volta a linha reta ate o destino.
+- Aba RADIO movida para logo depois de APPS no menu START,
+  visivel sem rolar as abas.
+
+Na central, a rota pelas ruas precisa de internet (Wi-Fi de
+casa ou roteador do celular). O mapa em si continua offline.
