@@ -436,6 +436,7 @@ class MainActivity : Activity() {
             }
         }
         gtaWebView?.onResume()
+        injectHome()
         // Rele tema/toggles salvos nas Configuracoes e reaplica sem reiniciar.
         applyPrefs()
         scheduleMapResize()
@@ -655,6 +656,10 @@ class MainActivity : Activity() {
             @JavascriptInterface
             fun onMapTap(lat: Double, lng: Double) {
                 handler.post { showCustomWaypointCard(lat, lng) }
+            }
+            @JavascriptInterface
+            fun onLongPress(lat: Double, lng: Double) {
+                handler.post { showHomeDialog(lat, lng) }
             }
         }, "AndroidPoi")
         // v16: diagnostico do mapa (WebGL, erros, renderizou ou
@@ -1819,6 +1824,37 @@ initMap();
     }
 
     /** Toque em ponto vazio do mapa de pausa: destino livre. */
+    // v29: casinha do CJ salva SO no aparelho (prefs locais),
+    // nunca no repositorio/APK publico.
+    private fun showHomeDialog(lat: Double, lng: Double) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Safehouse")
+            .setMessage("Salvar este ponto como sua casa? Fica só neste aparelho.")
+            .setPositiveButton("Salvar casa") { _, _ ->
+                LauncherPrefs.prefs(this).edit()
+                    .putFloat("home_lat", lat.toFloat())
+                    .putFloat("home_lng", lng.toFloat()).apply()
+                injectHome()
+            }
+            .setNeutralButton("Remover casa") { _, _ ->
+                LauncherPrefs.prefs(this).edit()
+                    .remove("home_lat").remove("home_lng").apply()
+                injectHome()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun injectHome() {
+        val p = LauncherPrefs.prefs(this)
+        val lat = p.getFloat("home_lat", 0f)
+        val lng = p.getFloat("home_lng", 0f)
+        gtaWebView?.evaluateJavascript(
+            if (lat != 0f) "window.setHome&&setHome($lat,$lng)"
+            else "window.setHome&&setHome(0,0)", null
+        )
+    }
+
     private fun showCustomWaypointCard(lat: Double, lng: Double) {
         poiCardPoi = null; poiCardCustom = lat to lng
         findViewById<TextView>(R.id.tvPoiName).text = "Ponto no mapa"

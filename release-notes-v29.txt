@@ -1,0 +1,6 @@
+Car Launcher v29 — safehouse local
+
+- Segurar o dedo num ponto do mapa salva como Casa, com
+  blip de casinha verde estilo GTA. A coordenada fica SO
+  nas preferencias do aparelho: nao entra no repositorio
+  nem no APK publico. Segurar de novo permite remover.
