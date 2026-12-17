@@ -206,7 +206,7 @@ class MainActivity : Activity() {
         maybeAskLocationFirstTime()
         // Atualizacao: checagem discreta ao abrir (max. 1x/dia,
         // offline/sem release = silencio). Repo do Jean:
-        // github.com/JeanVCN/gta-launcher-
+        // github.com/JeanVCN/gta-launcher
         handler.postDelayed({ Updater.checkOnLaunch(this) }, 2500L)
     }
 

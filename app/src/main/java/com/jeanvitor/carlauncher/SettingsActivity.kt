@@ -101,7 +101,7 @@ class SettingsActivity : Activity() {
         val updHint = TextView(this).apply {
             text = "Versão instalada: ${Updater.installedVersion(this@SettingsActivity)}. " +
                 "As atualizações vêm das Releases do GitHub " +
-                "(github.com/JeanVCN/gta-launcher-): o app baixa o " +
+                "(github.com/JeanVCN/gta-launcher): o app baixa o " +
                 "APK novo por dentro e abre o instalador; você só " +
                 "toca em Instalar. Também checa sozinho ao abrir, " +
                 "no máximo uma vez por dia, sem encher o saco."

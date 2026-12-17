@@ -28,7 +28,7 @@ import java.util.Locale
  * Atualizador interno via GitHub Releases (v8).
  *
  * Repositorio do Jean (slug exato, com hifen no final):
- *   JeanVCN/gta-launcher-
+ *   JeanVCN/gta-launcher
  * O app consulta a release mais recente, compara a tag com a
  * versao instalada e, se houver APK novo, baixa dentro do app e
  * abre o instalador do Android. O toque final em "Instalar" e do
@@ -40,9 +40,9 @@ import java.util.Locale
  */
 object Updater {
 
-    const val REPO = "JeanVCN/gta-launcher-"
+    const val REPO = "JeanVCN/gta-launcher"
     private const val API_URL =
-        "https://api.github.com/repos/JeanVCN/gta-launcher-/releases/latest"
+        "https://api.github.com/repos/JeanVCN/gta-launcher/releases/latest"
 
     data class Release(
         val tag: String,
