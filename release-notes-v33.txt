@@ -1,0 +1,18 @@
+Car Launcher v33 — correcoes do teste na multimidia
+
+- Rota seguindo as ruas na central: a busca da rota (OSRM)
+  saiu do WebView antigo (onde o fetch falhava e a rota
+  ficava reta mesmo com internet) e agora e feita pelo
+  Android (HttpURLConnection), com o fetch so de reserva.
+  Sem internet de verdade, continua a linha reta honesta.
+- Camera acompanhando de verdade: arrasto so desliga o
+  acompanhamento com deslocamento real (24px; antes 6px e
+  o tremor do toque na central desligava sozinho), e a
+  inclinacao do radar ficou mais visivel (0.80) sempre na
+  home, parado ou andando.
+- Musica/Telefone BT: descoberta ampla dos apps Bluetooth
+  da central — todas as activities instaladas (nao so as
+  com icone), nome da classe, categoria de musica e
+  fabricantes de central. Em Configurar, o diagnostico
+  lista os candidatos (rotulo=pacote/activity + score)
+  para identificar o app real pela foto.

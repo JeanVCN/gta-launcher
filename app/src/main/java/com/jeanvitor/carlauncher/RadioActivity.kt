@@ -62,9 +62,7 @@ class RadioActivity : Activity() {
         val sources = listOf(
             Triple("📻", "Rádio FM", { openByKeywords(
                 listOf("radio", "fm"), "Rádio FM não encontrada nesta central") }),
-            Triple("🎧", "Música BT", { openByKeywords(
-                listOf("musica bt", "bt music", "bluetooth music", "a2dp"),
-                "Música BT não encontrada nesta central") }),
+            Triple("🎧", "Música BT", { openBtMusic() }),
             Triple("🟢", "Spotify", { openPackage("com.spotify.music",
                 "Spotify não instalado aqui") }),
             Triple("▶", "YouTube Music", { openPackage(
@@ -143,6 +141,16 @@ class RadioActivity : Activity() {
         .replace(Regex("\\p{Mn}+"), "")
 
     /** Abre app do sistema por palavra no rotulo/pacote (FM, BT). */
+    /** v33: mesma descoberta ampla do START (BtApps). */
+    private fun openBtMusic() {
+        val bt = BtApps.best(this, music = true)
+        if (bt == null || !BtApps.launch(this, bt)) {
+            Toast.makeText(this,
+                "Música BT não encontrada nesta central",
+                Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun openByKeywords(keywords: List<String>, notFound: String) {
         val pm = packageManager
         val apps = try {

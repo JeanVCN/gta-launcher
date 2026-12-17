@@ -144,7 +144,9 @@ function draw(){
  ctx.save();
  ctx.translate(W/2,H/2);
  // v23: perspectiva inclinada leve do radar em veiculo (GTA V).
- if(!menuOpen)ctx.scale(1,0.88); // radar inclinado sempre na home
+ // v33: inclinacao mais visivel (0.88 o Jean nem percebia na
+ // central) e SEMPRE na home, independente de velocidade/GPS.
+ if(!menuOpen)ctx.scale(1,0.80);
  ctx.rotate(bearing*Math.PI/180);
  ctx.translate(-W/2,-H/2);
  // Nivel de tile pre-renderizado mais perto do zoom atual:
@@ -237,6 +239,7 @@ function draw(){
   var rx=raw[0]-W/2,ry=raw[1]-H/2;
   var ap=[W/2+rx*Math.cos(br)-ry*Math.sin(br),
           H/2+rx*Math.sin(br)+ry*Math.cos(br)];
+  if(!menuOpen)ap[1]=H/2+(ap[1]-H/2)*0.80; // acompanha a inclinacao
   ctx.save();ctx.translate(ap[0],ap[1]);
   ctx.rotate(((dispHeading>=0?dispHeading:0)+bearing)*Math.PI/180);
   ctx.shadowColor='rgba(0,0,0,0.8)';ctx.shadowBlur=3;ctx.shadowOffsetY=1;
@@ -298,7 +301,10 @@ cv.addEventListener('pointermove',function(e){
  if(ids.length===1){
   var dx=e.clientX-prev[0],dy=e.clientY-prev[1];
   dragMoved+=Math.abs(dx)+Math.abs(dy);
-  if(dragMoved>6){
+  // v33: limiar alto p/ considerar arrasto real. Com 6px, o
+  // tremor do toque na central desligava o follow sozinho e a
+  // camera parava de acompanhar (Jean tinha que recentralizar).
+  if(dragMoved>24){
    userMoved();
    var pr=-bearing*Math.PI/180;
    var rdx=dx*Math.cos(pr)-dy*Math.sin(pr);
@@ -311,7 +317,7 @@ cv.addEventListener('pointermove',function(e){
   var ps=Object.values(pointers);
   var d=Math.hypot(ps[0][0]-ps[1][0],ps[0][1]-ps[1][1]);
   if(pinchD>0&&d>0){
-   userMoved();
+   if(Math.abs(d-pinchD)>2)userMoved();
    zoom=Math.max(10,Math.min(16,zoom+Math.log2(d/pinchD)));
    var ang=Math.atan2(ps[1][1]-ps[0][1],ps[1][0]-ps[0][0]);
    bearing+=(ang-pinchA)*180/Math.PI;
@@ -437,6 +443,7 @@ window.setHome=function(lat,lng){
 };
 window.updatePos=function(lat,lng,heading,speed){
  lastPos=[lng,lat];dispSpeed=speed||0;
+ if(followMode)document.getElementById('btn-recenter').style.display='none';
  if(dest)refreshRoute(false);
  var pos=[lng,lat],now=performance.now();
  var gap=lastFixT?now-lastFixT:1000;lastFixT=now;

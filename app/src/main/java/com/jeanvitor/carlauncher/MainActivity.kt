@@ -36,6 +36,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -570,57 +573,32 @@ class MainActivity : Activity() {
      * v16: MÚSICA/TELEFONE do START têm que abrir os apps BT da
      * central (Música BT / Telefone BT), não o Spotify/discador
      * do celular — o Jean toca Spotify no celular e ouve pela
-     * fonte Bluetooth da multimídia. Procura nos apps instalados
-     * por rótulo/pacote com bt/bluetooth + música/telefone;
-     * Spotify/discador só como último recurso.
+     * fonte Bluetooth da multimídia. A descoberta mora em
+     * BtApps (v33: todas as activities exportadas, nao so as
+     * de launcher); Spotify/discador só como último recurso.
      */
-    private fun btCandidates(music: Boolean): List<String> {
-        val intent = Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-        val apps = try {
-            packageManager.queryIntentActivities(intent, 0)
-        } catch (_: Exception) { emptyList() }
-        fun norm(t: String) = java.text.Normalizer
-            .normalize(t.lowercase(Locale.ROOT),
-                java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-        val scored = apps.mapNotNull { info ->
-            val pkg = info.activityInfo.packageName
-            val label = info.loadLabel(packageManager).toString()
-            val hay = norm("$label $pkg")
-            val hasBt = hay.contains("bluetooth") ||
-                Regex("(^|[^a-z])bt([^a-z]|$)").containsMatchIn(hay) ||
-                hay.contains("a2dp")
-            val kind = if (music)
-                listOf("music", "musica", "audio", "a2dp")
-            else
-                listOf("phone", "telefone", "dialer", "call", "ligacao")
-            val hasKind = kind.any { hay.contains(it) }
-            val score = when {
-                hasBt && hasKind -> 100
-                pkg.contains("btmusic") || pkg.contains("bluetoothmusic") -> 95
-                hasBt && label.length <= 14 -> 60
-                else -> 0
-            }
-            if (score > 0) score to pkg else null
-        }
-        return scored.sortedByDescending { it.first }
-            .map { it.second }.distinct()
-    }
-
     private fun launchBtMusic() {
-        val bt = btCandidates(music = true)
-        if (bt.isNotEmpty()) { launchPackage(bt.first()); return }
+        // v33: busca ampla (BtApps) — o app BT da central pode
+        // nao ter icone de launcher nem "bt" no rotulo.
+        val bt = BtApps.best(this, music = true)
+        if (bt != null && BtApps.launch(this, bt)) return
         launchFirstPackage(listOf("com.spotify.music",
             "com.google.android.apps.youtube.music"))
     }
 
     private fun launchBtPhone() {
-        val bt = btCandidates(music = false)
-        if (bt.isNotEmpty()) { launchPackage(bt.first()); return }
+        val bt = BtApps.best(this, music = false)
+        if (bt != null && BtApps.launch(this, bt)) return
         launchFirstPackage(listOf(
             "com.google.android.dialer", "com.android.dialer",
             "com.samsung.android.dialer", "com.whatsapp"))
+    }
+
+    /** v33: entrega o JSON da rota (ou null) ao registry do JS. */
+    private fun routeDone(web: WebView, cbId: Int, json: String?) {
+        val arg = if (json == null) "null" else JSONObject.quote(json)
+        web.evaluateJavascript(
+            "window.__routeDone&&window.__routeDone($cbId,$arg)", null)
     }
 
     private fun setupGtaWebView() {
@@ -680,6 +658,37 @@ class MainActivity : Activity() {
                 }
             }
         }, "AndroidDiag")
+        // v33: busca da rota OSRM pelo Kotlin. O fetch dentro do
+        // WebView antigo da central falhava e a rota ficava reta
+        // mesmo com internet; HttpURLConnection nao depende do
+        // WebView. So aceita a URL do OSRM (nada de proxy geral).
+        web.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun fetch(url: String, cbId: Int) {
+                if (!url.startsWith(
+                        "https://router.project-osrm.org/route/")) {
+                    handler.post { routeDone(web, cbId, null) }
+                    return
+                }
+                Thread {
+                    var body: String? = null
+                    try {
+                        val conn = URL(url).openConnection()
+                            as HttpURLConnection
+                        conn.connectTimeout = 6000
+                        conn.readTimeout = 6000
+                        conn.setRequestProperty("User-Agent",
+                            "GTA-Launcher/3.3 (Android; rota OSRM)")
+                        if (conn.responseCode == 200) {
+                            body = conn.inputStream
+                                .bufferedReader().use { it.readText() }
+                        }
+                        conn.disconnect()
+                    } catch (_: Exception) { body = null }
+                    handler.post { routeDone(web, cbId, body) }
+                }.start()
+            }
+        }, "AndroidRoute")
         web.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(
                 origin: String?, callback: GeolocationPermissions.Callback?

@@ -354,39 +354,24 @@ class SettingsActivity : Activity() {
                 appendLine("Ultimo fix: nenhum ainda")
             }
             appendLine("Hora do aparelho agora: ${fmt.format(Date())}")
-            appendLine("Candidatos Musica BT: " +
+            appendLine("Candidatos Musica BT:\n  " +
                 btCandidateLabels(music = true).ifEmpty { "(nenhum)" })
-            append("Candidatos Telefone BT: " +
+            append("Candidatos Telefone BT:\n  " +
                 btCandidateLabels(music = false).ifEmpty { "(nenhum)" })
         }
     }
 
-    /** v16: candidatos a app BT da central, p/ foto do Jean. */
-    private fun btCandidateLabels(music: Boolean): String {
-        val intent = Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-        val apps = try {
-            packageManager.queryIntentActivities(intent, 0)
-        } catch (_: Exception) { emptyList() }
-        fun norm(x: String) = java.text.Normalizer
-            .normalize(x.lowercase(Locale.ROOT),
-                java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-        return apps.mapNotNull { info ->
-            val pkg = info.activityInfo.packageName
-            val label = info.loadLabel(packageManager).toString()
-            val hay = norm("$label $pkg")
-            val hasBt = hay.contains("bluetooth") ||
-                Regex("(^|[^a-z])bt([^a-z]|$)").containsMatchIn(hay) ||
-                hay.contains("a2dp")
-            val kind = if (music)
-                listOf("music", "musica", "audio", "a2dp")
-            else
-                listOf("phone", "telefone", "dialer", "call", "ligacao")
-            if (hasBt && kind.any { hay.contains(it) })
-                "$label=$pkg" else null
-        }.distinct().take(6).joinToString(", ")
-    }
+    /**
+     * v33: candidatos a app BT da central, p/ foto do Jean.
+     * Lista ampla (BtApps): rotulo=pacote/activity + score, p/
+     * identificar o app real de musica/telefone Bluetooth que
+     * nao aparece na grade de apps.
+     */
+    private fun btCandidateLabels(music: Boolean): String =
+        BtApps.candidates(this, music).take(10).joinToString("\n  ") {
+            "${it.label}=${it.pkg}/${it.activity.substringAfterLast('.')}" +
+                " (${it.score}${if (it.exported) "" else ", nao-exportada"})"
+        }
 
     private fun hasLocationPermission(): Boolean =
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
