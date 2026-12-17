@@ -1,0 +1,10 @@
+Car Launcher v21 — mapa gira, camera mais nitida
+
+- Mapa gira igual GPS de verdade: no acompanhamento ele fica
+  heading-up (apontando pra onde voce vai, seta pra cima);
+  explorando, dois dedos giram o mapa alem do zoom de pinca.
+  Blips e seta continuam em pe. Menu START volta norte pra cima.
+- Camera GTA em zoom 15.2 em vez de 16: o tile pre-renderizado
+  nao amplia alem da resolucao e o grafico para de borrar.
+- Lookahead so com o carro andando; parado, a camera fica
+  centrada na seta sem deslizar pra direcao antiga.

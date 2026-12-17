@@ -55,6 +55,7 @@ function refreshRoute(force){
  });
 }
 var dispPos=null,dispHeading=-1,anim=null,animRaf=0,lastFixT=0;
+var bearing=0,dispSpeed=0; // v21: rotacao do mapa (graus)
 var tileCache={},tilesDrawn=0,reported=false;
 var CAT_STYLE={mercado:'#22C55E',posto:'#F97316',restaurante:'#EF4444',
  farmacia:'#EC4899',banco:'#EAB308',bar:'#A855F7',loja:'#38BDF8',
@@ -138,13 +139,25 @@ function draw(){
  if(!W)return;
  ctx.setTransform(DPR,0,0,DPR,0,0);
  ctx.fillStyle='#0E0E13';ctx.fillRect(0,0,W,H);
+ // v21: mapa gira (heading-up no follow, gesto de dois dedos
+ // no explore). Camadas do mapa giram juntas; seta e blips
+ // ficam em pe.
+ if(!menuOpen&&followMode&&dispHeading>=0&&dispSpeed>1){
+  var target=-dispHeading;
+  var bd=((target-bearing+540)%360)-180;
+  bearing+=bd*0.12;
+ }
+ ctx.save();
+ ctx.translate(W/2,H/2);ctx.rotate(bearing*Math.PI/180);
+ ctx.translate(-W/2,-H/2);
  // Nivel de tile pre-renderizado mais perto do zoom atual:
  // z15 na home (zoom 15), z13 no START afastado (11,5).
  var tz=zoom>=13.6?15:13;
  var scale=Math.pow(2,zoom-tz),ts=512*scale;
  var c=proj(center[0],center[1],tz);
- var x0=Math.floor((c[0]-W/2/scale)/512),x1=Math.floor((c[0]+W/2/scale)/512);
- var y0=Math.floor((c[1]-H/2/scale)/512),y1=Math.floor((c[1]+H/2/scale)/512);
+ var diag=Math.hypot(W,H)/2/scale;
+ var x0=Math.floor((c[0]-diag)/512),x1=Math.floor((c[0]+diag)/512);
+ var y0=Math.floor((c[1]-diag)/512),y1=Math.floor((c[1]+diag)/512);
  var drawn=0;
  for(var tx=x0;tx<=x1;tx++)for(var ty=y0;ty<=y1;ty++){
   var im=tileImg(tz,tx,ty);
@@ -212,15 +225,23 @@ function draw(){
    if(clash)continue;
    placed.push(sp);
    var size=zoom>=15?26:22;
+   ctx.save();ctx.translate(sp[0],sp[1]);
+   ctx.rotate(-bearing*Math.PI/180);
    ctx.drawImage(blipImgs[p.cat]||blipImgs.servicos,
-    sp[0]-size/2,sp[1]-size/2,size,size);
+    -size/2,-size/2,size,size);
+   ctx.restore();
   }
  }
+ ctx.restore();
  // Chevron branco do jogador com contorno preto (v14).
  if(dispPos){
-  var ap=toScreen(dispPos[0],dispPos[1]);
+  var raw=toScreen(dispPos[0],dispPos[1]);
+  var br=bearing*Math.PI/180;
+  var rx=raw[0]-W/2,ry=raw[1]-H/2;
+  var ap=[W/2+rx*Math.cos(br)-ry*Math.sin(br),
+          H/2+rx*Math.sin(br)+ry*Math.cos(br)];
   ctx.save();ctx.translate(ap[0],ap[1]);
-  ctx.rotate((dispHeading>=0?dispHeading:0)*Math.PI/180);
+  ctx.rotate(((dispHeading>=0?dispHeading:0)+bearing)*Math.PI/180);
   ctx.shadowColor='rgba(0,0,0,0.8)';ctx.shadowBlur=3;ctx.shadowOffsetY=1;
   ctx.beginPath();
   ctx.moveTo(0,-17);ctx.lineTo(13,14);ctx.lineTo(0,7);ctx.lineTo(-13,14);
@@ -231,7 +252,7 @@ function draw(){
  }
 }
 // ---- gesto: arrastar explora, pinca zoom, toque blip/vazio ----
-var pointers={},dragMoved=0,downAt=0,downPos=null,pinchD=0;
+var pointers={},dragMoved=0,downAt=0,downPos=null,pinchD=0,pinchA=0;
 function userMoved(){if(followMode){followMode=false;
  document.getElementById('btn-recenter').style.display='block';}}
 cv.addEventListener('pointerdown',function(e){
@@ -240,7 +261,8 @@ cv.addEventListener('pointerdown',function(e){
   dragMoved=0;downAt=Date.now();downPos=[e.clientX,e.clientY];}
  if(Object.keys(pointers).length===2){
   var ps=Object.values(pointers);
-  pinchD=Math.hypot(ps[0][0]-ps[1][0],ps[0][1]-ps[1][1]);}
+  pinchD=Math.hypot(ps[0][0]-ps[1][0],ps[0][1]-ps[1][1]);
+  pinchA=Math.atan2(ps[1][1]-ps[0][1],ps[1][0]-ps[0][0]);}
 });
 cv.addEventListener('pointermove',function(e){
  if(!pointers[e.pointerId])return;
@@ -252,8 +274,11 @@ cv.addEventListener('pointermove',function(e){
   dragMoved+=Math.abs(dx)+Math.abs(dy);
   if(dragMoved>6){
    userMoved();
+   var pr=-bearing*Math.PI/180;
+   var rdx=dx*Math.cos(pr)-dy*Math.sin(pr);
+   var rdy=dx*Math.sin(pr)+dy*Math.cos(pr);
    var c=proj(center[0],center[1],zoom);
-   center=unproj(c[0]-dx,c[1]-dy,zoom);
+   center=unproj(c[0]-rdx,c[1]-rdy,zoom);
    draw();
   }
  }else if(ids.length===2){
@@ -261,7 +286,10 @@ cv.addEventListener('pointermove',function(e){
   var d=Math.hypot(ps[0][0]-ps[1][0],ps[0][1]-ps[1][1]);
   if(pinchD>0&&d>0){
    userMoved();
-   zoom=Math.max(10,Math.min(17,zoom+Math.log2(d/pinchD)));
+   zoom=Math.max(10,Math.min(16,zoom+Math.log2(d/pinchD)));
+   var ang=Math.atan2(ps[1][1]-ps[0][1],ps[1][0]-ps[0][0]);
+   bearing+=(ang-pinchA)*180/Math.PI;
+   pinchA=ang;
    draw();
   }
   pinchD=d;dragMoved=99;
@@ -278,9 +306,13 @@ cv.addEventListener('pointercancel',function(e){
  delete pointers[e.pointerId];pinchD=0;});
 cv.addEventListener('wheel',function(e){
  e.preventDefault();userMoved();
- zoom=Math.max(10,Math.min(17,zoom+(e.deltaY<0?0.4:-0.4)));draw();
+ zoom=Math.max(10,Math.min(16,zoom+(e.deltaY<0?0.4:-0.4)));draw();
 },{passive:false});
 function handleTap(x,y){
+ var br2=-bearing*Math.PI/180;
+ var tx=x-W/2,ty=y-H/2;
+ x=W/2+tx*Math.cos(br2)-ty*Math.sin(br2);
+ y=H/2+tx*Math.sin(br2)+ty*Math.cos(br2);
  if(SHOW_POIS&&pois.length){
   var best=-1,bestD=30;
   for(var i=0;i<pois.length;i++){
@@ -306,13 +338,13 @@ function handleTap(x,y){
 function gtaCamCenter(){
  if(!dispPos)return center;
  var h=(dispHeading>=0?dispHeading:0)*Math.PI/180;
- var ahead=110; // metros a frente da seta
+ var ahead=dispSpeed>1?70:0; // metros a frente, so andando
  return [dispPos[0]+ahead*Math.sin(h)/(111320*Math.cos(dispPos[1]*Math.PI/180)),
          dispPos[1]+ahead*Math.cos(h)/110540];
 }
 document.getElementById('btn-recenter').addEventListener('click',function(){
  followMode=true;this.style.display='none';
- if(dispPos||lastPos)animateView(gtaCamCenter(),16,700);
+ if(dispPos||lastPos)animateView(gtaCamCenter(),15.2,700);
 });
 var viewAnim=null;
 function animateView(toCenter,toZoom,ms){
@@ -330,11 +362,11 @@ function animateView(toCenter,toZoom,ms){
 }
 window.setPauseMode=function(on){pauseMode=!!on;};
 window.setPoiFilter=function(cat){poiFilter=cat||'';draw();};
-window.menuZoomOut=function(){menuOpen=true;
+window.menuZoomOut=function(){menuOpen=true;bearing=0;
  animateView(lastPos||[-52.61,-23.66],11.5,900);};
 window.menuZoomBack=function(){menuOpen=false;followMode=true;
  document.getElementById('btn-recenter').style.display='none';
- animateView(dispPos?gtaCamCenter():(lastPos||center),16,900);};
+ animateView(dispPos?gtaCamCenter():(lastPos||center),15.2,900);};
 window.setDest=function(lat,lng){dest=[lng,lat];routeCoords=null;
  refreshRoute(true);draw();};
 window.clearDest=function(){dest=null;routeCoords=null;draw();};
@@ -372,7 +404,7 @@ window.clearPos=function(){
  if(animRaf)cancelAnimationFrame(animRaf);animRaf=0;draw();
 };
 window.updatePos=function(lat,lng,heading,speed){
- lastPos=[lng,lat];
+ lastPos=[lng,lat];dispSpeed=speed||0;
  if(dest)refreshRoute(false);
  var pos=[lng,lat],now=performance.now();
  var gap=lastFixT?now-lastFixT:1000;lastFixT=now;
