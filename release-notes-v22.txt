@@ -1,0 +1,5 @@
+Car Launcher v22 — home limpa de novo
+
+- Engrenagem de Configurar removida da home. Configurar e
+  Atualizar ficam so nas abas do menu START, como antes.
+  Home volta a ser mapa + HUD + START.

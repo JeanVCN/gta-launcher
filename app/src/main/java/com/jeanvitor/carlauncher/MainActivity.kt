@@ -1439,9 +1439,6 @@ initMap();
     private var poiCardCustom: Pair<Double, Double>? = null
 
     private fun setupStartMenu() {
-        findViewById<Button>(R.id.btnGtaGear).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
         findViewById<Button>(R.id.btnStart).apply {
             background = chipState(0xD9000000.toInt(), 0xFF7C3AED.toInt())
             typeface = condensedBold()
@@ -1528,7 +1525,6 @@ initMap();
         findViewById<View>(R.id.gtaPauseMenu).visibility = View.VISIBLE
         // v16: sem sobreposicao na tela START (foto na central:
         // engrenagem sobre o chip CIANORTE, HUD sobre a lista).
-        findViewById<View>(R.id.btnGtaGear).visibility = View.GONE
         findViewById<View>(R.id.gtaHud).visibility = View.GONE
         findViewById<View>(R.id.tvMission).visibility = View.GONE
         // Mapa afasta para Cianorte inteira atras das abas/lista,
@@ -1545,7 +1541,6 @@ initMap();
         pauseFilter = null
         hidePoiCard()
         findViewById<View>(R.id.gtaPauseMenu).visibility = View.GONE
-        findViewById<View>(R.id.btnGtaGear).visibility = View.VISIBLE
         findViewById<View>(R.id.gtaHud).visibility = View.VISIBLE
         updateMissionBar()
         gtaWebView?.evaluateJavascript(
