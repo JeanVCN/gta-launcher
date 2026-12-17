@@ -163,6 +163,17 @@ function draw(){
    // v17: rota pelas ruas (grafo offline); linha reta so como
    // reserva enquanto calcula ou se nao achar caminho.
    var pts=(routeCoords&&routeCoords.length>1)?routeCoords:[dispPos,dest];
+   if(routeCoords&&routeCoords.length>2){
+    // v20: o roxo some atras conforme avanca, igual GTA —
+    // desenha so do ponto mais perto da seta pra frente.
+    var bi=0,bd=1e18;
+    for(var pi=0;pi<pts.length;pi++){
+     var pd=distM(pts[pi],dispPos);
+     if(pd<bd){bd=pd;bi=pi;}
+    }
+    pts=[dispPos].concat(pts.slice(bi+1));
+    if(pts.length<2)pts=[dispPos,dest];
+   }
    ctx.lineCap='round';ctx.lineJoin='round';
    for(var pass=0;pass<2;pass++){
     ctx.strokeStyle=pass?'#A855F7':'#1E1033';
@@ -288,9 +299,20 @@ function handleTap(x,y){
   AndroidPoi.onMapTap(ll[1],ll[0]);
  }
 }
+// v20: camera de navegacao estilo GTA — perto da seta, com a
+// seta no terco inferior e o mapa olhando pra frente (lookahead
+// na direcao do movimento). Explorar livre continua igual;
+// so o botao de voltar pra marcacao entra nesse modo.
+function gtaCamCenter(){
+ if(!dispPos)return center;
+ var h=(dispHeading>=0?dispHeading:0)*Math.PI/180;
+ var ahead=110; // metros a frente da seta
+ return [dispPos[0]+ahead*Math.sin(h)/(111320*Math.cos(dispPos[1]*Math.PI/180)),
+         dispPos[1]+ahead*Math.cos(h)/110540];
+}
 document.getElementById('btn-recenter').addEventListener('click',function(){
  followMode=true;this.style.display='none';
- if(dispPos||lastPos)animateView(dispPos||lastPos,15,700);
+ if(dispPos||lastPos)animateView(gtaCamCenter(),16,700);
 });
 var viewAnim=null;
 function animateView(toCenter,toZoom,ms){
@@ -312,7 +334,7 @@ window.menuZoomOut=function(){menuOpen=true;
  animateView(lastPos||[-52.61,-23.66],11.5,900);};
 window.menuZoomBack=function(){menuOpen=false;followMode=true;
  document.getElementById('btn-recenter').style.display='none';
- animateView(dispPos||lastPos||center,15,900);};
+ animateView(dispPos?gtaCamCenter():(lastPos||center),16,900);};
 window.setDest=function(lat,lng){dest=[lng,lat];routeCoords=null;
  refreshRoute(true);draw();};
 window.clearDest=function(){dest=null;routeCoords=null;draw();};
@@ -341,7 +363,7 @@ function animStep(now){
             anim.to[1]+d*Math.cos(r)/110540];
   }else{draw();return;}
  }
- if(!menuOpen&&followMode)center=dispPos.slice();
+ if(!menuOpen&&followMode)center=gtaCamCenter();
  draw();
  animRaf=requestAnimationFrame(animStep);
 }
@@ -358,7 +380,7 @@ window.updatePos=function(lat,lng,heading,speed){
   dispPos=pos.slice();
   if(heading>=0)dispHeading=heading;
   anim={from:pos,to:pos,t0:now,dur:1,heading:heading,speed:speed||0};
-  if(!menuOpen&&followMode)center=dispPos.slice();
+  if(!menuOpen&&followMode)center=gtaCamCenter();
   draw();
  }else{
   anim={from:dispPos.slice(),to:pos,t0:now,

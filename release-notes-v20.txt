@@ -1,0 +1,9 @@
+Car Launcher v20 — camera de navegacao estilo GTA
+
+- Botao de voltar pra marcacao entra na camera GTA: zoom
+  perto, seta no terco inferior, mapa olhando pra frente na
+  direcao do movimento. Explorar o mapa livre continua igual.
+- A rota roxa some atras conforme voce avanca — desenha so
+  do ponto onde voce esta pra frente, igual ao jogo.
+- Acompanhamento funciona offline depois que a rota foi
+  calculada; recalcular (sair do caminho) pede internet.
