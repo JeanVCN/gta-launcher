@@ -9,6 +9,43 @@ inicial (`HOME`). Se der ruim, desinstala e volta a interface original —
 sem risco de travar a central.
 
 
+## v16 — mapa leve p/ central fraca + diagnóstico (17/12/2026)
+
+versionCode 16 / versionName 1.6. Na multimídia do Astra a v15
+instalou e virou tela padrão, a interface renderizou perfeita,
+mas o **mapa abriu azul vazio** (sem rua/blip) — o MapLibre GL
+JS depende de WebGL + worker, ponto fraco de WebView antigo/
+GPU fraca de central chinesa. GPS funcionou (±5 m) depois de
+acertar a hora da central.
+
+**Mapa leve, mesma estética (exigência do Jean: nada de modo
+feio):** tiles **pré-renderizados na máquina de build com o
+mesmo MapLibre e o mesmo estilo GTA** (terra escura, ruas cinza
+em hierarquia, água apagada, nomes de rua), z13 (START
+afastado) e z15 (home), WebP 512px em `assets/tiles.zip`
+(~876 tiles). Na central, canvas 2D desenha tiles + blips
+quadrados coloridos + rota roxa contínua + chevron branco,
+com arrastar/pinça/toque em blip e follow fluido da v15.
+Zero WebGL, zero worker, zero rede. Redução honesta: sem radar
+circular opcional neste modo e zoom >15 amplia o tile z15.
+
+**Queda automática:** se o mapa vetorial não desenhar em 9 s,
+grava a falha e recarrega no mapa leve (e já abre nele nas
+próximas vezes). Manual em ⚙ Configurar → **Mapa leve
+(central fraca, sem WebGL)**; desligar tenta o vetorial de novo.
+MapLibre também ganhou `antialias:false, pixelRatio:1,
+failIfMajorPerformanceCaveat:false`.
+
+**Diagnóstico** em ⚙ Configurar: versão, Android/SDK, aparelho,
+tela/densidade, pacote/versão do WebView, modo do mapa, último
+relatório JS do mapa (WebGL ok/renderer, bytes do PMTiles,
+erro, renderizou), provedores GPS/rede, permissão, último fix
+(provedor, ±m, hora do GPS x hora do aparelho). Botão copiar.
+
+**START sem sobreposição:** engrenagem, HUD e chip de rota
+somem no menu de pausa (foto na central: engrenagem sobre o
+chip CIANORTE, HUD sobre a lista da direita).
+
 ## v15 — seta fluida + conferência 1024×600 (17/12/2026)
 
 versionCode 15 / versionName 1.5. Release automática no GitHub

@@ -19,6 +19,17 @@ object LauncherPrefs {
     const val KEY_DEST_CAT = "dest_cat"
     const val KEY_DEST_LAT = "dest_lat"
     const val KEY_DEST_LNG = "dest_lng"
+    // v16: modo do mapa. "auto" = MapLibre/WebGL com queda
+    // automatica p/ mapa leve se nao renderizar (central fraca);
+    // "lite" = mapa leve sempre; "gl" = MapLibre sempre (retry).
+    const val KEY_MAP_MODE = "map_mode"
+    const val KEY_MAP_GL_FAILED = "map_gl_failed"
+    const val KEY_DIAG_REPORT = "diag_report"
+    const val KEY_DIAG_AT = "diag_at"
+    const val KEY_LAST_FIX_PROVIDER = "last_fix_provider"
+    const val KEY_LAST_FIX_ACC = "last_fix_acc"
+    const val KEY_LAST_FIX_GPS_TIME = "last_fix_gps_time"
+    const val KEY_LAST_FIX_SYS_TIME = "last_fix_sys_time"
 
     const val THEME_ESPORTE = "esporte"
     const val THEME_AZUL = "azul"
@@ -38,6 +49,17 @@ object LauncherPrefs {
     // vira opcional, desligado por padrao.
     fun showMinimap(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_SHOW_MINIMAP, false)
     fun showPois(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_SHOW_POIS, true)
+
+    fun mapMode(ctx: Context): String =
+        prefs(ctx).getString(KEY_MAP_MODE, "auto") ?: "auto"
+
+    /** Mapa leve em uso? Manual "lite", ou "auto" apos o WebGL
+     *  ja ter falhado uma vez neste aparelho (v16, central). */
+    fun useLiteMap(ctx: Context): Boolean = when (mapMode(ctx)) {
+        "lite" -> true
+        "gl" -> false
+        else -> prefs(ctx).getBoolean(KEY_MAP_GL_FAILED, false)
+    }
 
     data class Destination(val name: String, val cat: String, val lat: Double, val lng: Double)
 

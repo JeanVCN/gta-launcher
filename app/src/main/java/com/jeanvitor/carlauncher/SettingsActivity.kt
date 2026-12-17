@@ -8,7 +8,12 @@ import android.net.Uri
 import android.provider.Settings
 import android.graphics.drawable.GradientDrawable
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
+import android.webkit.WebView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
@@ -82,6 +87,31 @@ class SettingsActivity : Activity() {
         addSwitch("Velocímetro GPS", LauncherPrefs.KEY_SHOW_SPEED, true)
         addSwitch("Mini mapa circular (opcional; a tela já é o radar)", LauncherPrefs.KEY_SHOW_MINIMAP, false)
         addSwitch("Pontos de comércio (blips GTA)", LauncherPrefs.KEY_SHOW_POIS, true)
+        // v16: mapa leve p/ central fraca (tiles pre-renderizados
+        // no mesmo estilo GTA, sem WebGL). Ligado = leve sempre;
+        // desligado = tenta o mapa vetorial de novo.
+        val liteSwitch = Switch(this).apply {
+            text = "Mapa leve (central fraca, sem WebGL)"
+            textSize = 20f
+            setPadding(16, 20, 16, 20)
+            isChecked = LauncherPrefs.useLiteMap(this@SettingsActivity)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT)
+            setOnCheckedChangeListener { _, checked ->
+                LauncherPrefs.prefs(this@SettingsActivity).edit()
+                    .putString(LauncherPrefs.KEY_MAP_MODE,
+                        if (checked) "lite" else "gl")
+                    .putBoolean(LauncherPrefs.KEY_MAP_GL_FAILED, false)
+                    .apply()
+                Toast.makeText(this@SettingsActivity,
+                    if (checked) "Mapa leve ligado. Volte para a tela inicial."
+                    else "Mapa vetorial (WebGL) ligado. Volte para a tela inicial.",
+                    Toast.LENGTH_SHORT).show()
+            }
+        }
+        switches += liteSwitch
+        root.addView(liteSwitch)
 
         addSection("Tamanho dos ícones / grade")
         iconNormalBtn = bigButton("Normal  (4 colunas)") {
@@ -236,6 +266,25 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, "Missão salva.", Toast.LENGTH_SHORT).show()
         })
 
+        // v16: diagnostico foto-amigavel (mapa/GPS/WebView).
+        addSection("Diagnóstico (mapa e GPS)")
+        val diagText = TextView(this).apply {
+            text = diagnosticsText()
+            textSize = 14f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setPadding(0, 0, 0, 10)
+        }
+        sectionLabels += diagText
+        root.addView(diagText)
+        root.addView(bigButton("Copiar diagnóstico") {
+            val cm = getSystemService(CLIPBOARD_SERVICE)
+                as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                "diagnostico", diagnosticsText()))
+            Toast.makeText(this, "Diagnóstico copiado.",
+                Toast.LENGTH_SHORT).show()
+        })
+
         val hint = TextView(this).apply {
             text = "As mudanças valem na hora ao voltar para a tela inicial. " +
                 "Funciona no celular (retrato ou paisagem) e na central do Astra (1024x600). " +
@@ -256,6 +305,84 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::locationBtn.isInitialized) refreshLocationButton()
+    }
+
+    private fun diagnosticsText(): String {
+        val prefs = LauncherPrefs.prefs(this)
+        val dm = resources.displayMetrics
+        val webViewPkg = try {
+            WebView.getCurrentWebViewPackage()?.let {
+                "${it.packageName} ${it.versionName}"
+            } ?: "?"
+        } catch (_: Exception) { "?" }
+        val fmt = SimpleDateFormat("dd/MM HH:mm:ss", Locale("pt", "BR"))
+        val diagAt = prefs.getLong(LauncherPrefs.KEY_DIAG_AT, 0L)
+        val gpsTime = prefs.getLong(LauncherPrefs.KEY_LAST_FIX_GPS_TIME, 0L)
+        val sysTime = prefs.getLong(LauncherPrefs.KEY_LAST_FIX_SYS_TIME, 0L)
+        val acc = prefs.getFloat(LauncherPrefs.KEY_LAST_FIX_ACC, -1f)
+        val lm = getSystemService(LOCATION_SERVICE)
+            as android.location.LocationManager
+        fun prov(name: String) = try {
+            if (lm.isProviderEnabled(name)) "ligado" else "desligado"
+        } catch (_: Exception) { "?" }
+        return buildString {
+            appendLine("App: v${Updater.installedVersion(this@SettingsActivity)}")
+            appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            appendLine("Aparelho: ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("Tela: ${dm.widthPixels}x${dm.heightPixels} dens ${dm.density}")
+            appendLine("WebView: $webViewPkg")
+            appendLine("Mapa: modo=${LauncherPrefs.mapMode(this@SettingsActivity)} " +
+                "leve=${LauncherPrefs.useLiteMap(this@SettingsActivity)} " +
+                "glFalhou=${prefs.getBoolean(LauncherPrefs.KEY_MAP_GL_FAILED, false)}")
+            appendLine("Ultimo relatorio do mapa" +
+                (if (diagAt > 0) " (${fmt.format(Date(diagAt))})" else "") + ":")
+            appendLine(prefs.getString(LauncherPrefs.KEY_DIAG_REPORT, "(nenhum ainda)"))
+            appendLine("GPS provedor: gps=${prov(android.location.LocationManager.GPS_PROVIDER)} " +
+                "rede=${prov(android.location.LocationManager.NETWORK_PROVIDER)}")
+            appendLine("Permissao localizacao: " +
+                if (hasLocationPermission()) "concedida" else "negada")
+            if (gpsTime > 0) {
+                appendLine("Ultimo fix: ${prefs.getString(LauncherPrefs.KEY_LAST_FIX_PROVIDER, "?")} " +
+                    (if (acc >= 0) "±${Math.round(acc)} m" else "sem precisao"))
+                appendLine("Hora do GPS: ${fmt.format(Date(gpsTime))}")
+                appendLine("Hora do aparelho no fix: ${fmt.format(Date(sysTime))}")
+                appendLine("Diferenca aparelho-GPS: ${(sysTime - gpsTime) / 1000} s")
+            } else {
+                appendLine("Ultimo fix: nenhum ainda")
+            }
+            appendLine("Hora do aparelho agora: ${fmt.format(Date())}")
+            appendLine("Candidatos Musica BT: " +
+                btCandidateLabels(music = true).ifEmpty { "(nenhum)" })
+            append("Candidatos Telefone BT: " +
+                btCandidateLabels(music = false).ifEmpty { "(nenhum)" })
+        }
+    }
+
+    /** v16: candidatos a app BT da central, p/ foto do Jean. */
+    private fun btCandidateLabels(music: Boolean): String {
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = try {
+            packageManager.queryIntentActivities(intent, 0)
+        } catch (_: Exception) { emptyList() }
+        fun norm(x: String) = java.text.Normalizer
+            .normalize(x.lowercase(Locale.ROOT),
+                java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+        return apps.mapNotNull { info ->
+            val pkg = info.activityInfo.packageName
+            val label = info.loadLabel(packageManager).toString()
+            val hay = norm("$label $pkg")
+            val hasBt = hay.contains("bluetooth") ||
+                Regex("(^|[^a-z])bt([^a-z]|$)").containsMatchIn(hay) ||
+                hay.contains("a2dp")
+            val kind = if (music)
+                listOf("music", "musica", "audio", "a2dp")
+            else
+                listOf("phone", "telefone", "dialer", "call", "ligacao")
+            if (hasBt && kind.any { hay.contains(it) })
+                "$label=$pkg" else null
+        }.distinct().take(6).joinToString(", ")
     }
 
     private fun hasLocationPermission(): Boolean =

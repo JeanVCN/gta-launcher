@@ -85,6 +85,11 @@ class MainActivity : Activity() {
     // v9: destino ativo da missao (persistido) + trava da chegada.
     private var missionDest: LauncherPrefs.Destination? = null
     private var missionArrivedShown = false
+    // v16: mapa renderizou? Se o MapLibre/WebGL nao desenhar em
+    // 9 s (central fraca: tela azul vazia), cai p/ mapa leve.
+    private var mapRendered = false
+    private var glTimeout: Runnable? = null
+    private var tilesZip: java.util.zip.ZipFile? = null
     private var missionDoneUntilMs = 0L
 
     private val handler = Handler(Looper.getMainLooper())
@@ -133,6 +138,17 @@ class MainActivity : Activity() {
             setGpsStatus(
                 if (location.provider == LocationManager.GPS_PROVIDER)
                     "GPS$acc" else "Localização$acc")
+            // v16: ultimo fix p/ diagnostico em Configurar
+            // (provedor, precisao, hora do GPS x hora do aparelho).
+            LauncherPrefs.prefs(this@MainActivity).edit()
+                .putString(LauncherPrefs.KEY_LAST_FIX_PROVIDER,
+                    location.provider ?: "?")
+                .putFloat(LauncherPrefs.KEY_LAST_FIX_ACC,
+                    if (location.hasAccuracy()) location.accuracy else -1f)
+                .putLong(LauncherPrefs.KEY_LAST_FIX_GPS_TIME, location.time)
+                .putLong(LauncherPrefs.KEY_LAST_FIX_SYS_TIME,
+                    System.currentTimeMillis())
+                .apply()
             pushLocationToMap()
             updateMissionBar()
             checkMissionArrival()
@@ -508,15 +524,13 @@ class MainActivity : Activity() {
             launchFirstPackage(listOf("com.google.android.apps.maps"))
         }
         findViewById<Button>(R.id.btnDockMusic).setOnClickListener {
-            launchFirstPackage(listOf("com.spotify.music", "com.google.android.apps.youtube.music"))
+            launchBtMusic()
         }
         findViewById<Button>(R.id.btnDockVideo).setOnClickListener {
             launchFirstPackage(listOf("com.google.android.youtube"))
         }
         findViewById<Button>(R.id.btnDockPhone).setOnClickListener {
-            launchFirstPackage(listOf(
-                "com.google.android.dialer", "com.android.dialer",
-                "com.samsung.android.dialer", "com.whatsapp"))
+            launchBtPhone()
         }
         findViewById<Button>(R.id.btnGtaAllApps).setOnClickListener { openAllApps() }
         findViewById<Button>(R.id.btnGtaSettings).setOnClickListener {
@@ -533,6 +547,63 @@ class MainActivity : Activity() {
         }
         Toast.makeText(this, "App nao encontrado neste aparelho", Toast.LENGTH_SHORT).show()
         openAllApps()
+    }
+
+    /**
+     * v16: MÚSICA/TELEFONE do START têm que abrir os apps BT da
+     * central (Música BT / Telefone BT), não o Spotify/discador
+     * do celular — o Jean toca Spotify no celular e ouve pela
+     * fonte Bluetooth da multimídia. Procura nos apps instalados
+     * por rótulo/pacote com bt/bluetooth + música/telefone;
+     * Spotify/discador só como último recurso.
+     */
+    private fun btCandidates(music: Boolean): List<String> {
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = try {
+            packageManager.queryIntentActivities(intent, 0)
+        } catch (_: Exception) { emptyList() }
+        fun norm(t: String) = java.text.Normalizer
+            .normalize(t.lowercase(Locale.ROOT),
+                java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+        val scored = apps.mapNotNull { info ->
+            val pkg = info.activityInfo.packageName
+            val label = info.loadLabel(packageManager).toString()
+            val hay = norm("$label $pkg")
+            val hasBt = hay.contains("bluetooth") ||
+                Regex("(^|[^a-z])bt([^a-z]|$)").containsMatchIn(hay) ||
+                hay.contains("a2dp")
+            val kind = if (music)
+                listOf("music", "musica", "audio", "a2dp")
+            else
+                listOf("phone", "telefone", "dialer", "call", "ligacao")
+            val hasKind = kind.any { hay.contains(it) }
+            val score = when {
+                hasBt && hasKind -> 100
+                pkg.contains("btmusic") || pkg.contains("bluetoothmusic") -> 95
+                hasBt && label.length <= 14 -> 60
+                else -> 0
+            }
+            if (score > 0) score to pkg else null
+        }
+        return scored.sortedByDescending { it.first }
+            .map { it.second }.distinct()
+    }
+
+    private fun launchBtMusic() {
+        val bt = btCandidates(music = true)
+        if (bt.isNotEmpty()) { launchPackage(bt.first()); return }
+        launchFirstPackage(listOf("com.spotify.music",
+            "com.google.android.apps.youtube.music"))
+    }
+
+    private fun launchBtPhone() {
+        val bt = btCandidates(music = false)
+        if (bt.isNotEmpty()) { launchPackage(bt.first()); return }
+        launchFirstPackage(listOf(
+            "com.google.android.dialer", "com.android.dialer",
+            "com.samsung.android.dialer", "com.whatsapp"))
     }
 
     private fun setupGtaWebView() {
@@ -570,6 +641,24 @@ class MainActivity : Activity() {
                 handler.post { showCustomWaypointCard(lat, lng) }
             }
         }, "AndroidPoi")
+        // v16: diagnostico do mapa (WebGL, erros, renderizou ou
+        // nao) guardado p/ mostrar em Configurar e decidir a
+        // queda automatica p/ o mapa leve.
+        web.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun report(json: String) {
+                handler.post {
+                    LauncherPrefs.prefs(this@MainActivity).edit()
+                        .putString(LauncherPrefs.KEY_DIAG_REPORT, json)
+                        .putLong(LauncherPrefs.KEY_DIAG_AT,
+                            System.currentTimeMillis()).apply()
+                    if (json.contains("\"event\":\"rendered\"")) {
+                        mapRendered = true
+                        glTimeout?.let { handler.removeCallbacks(it) }
+                    }
+                }
+            }
+        }, "AndroidDiag")
         web.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(
                 origin: String?, callback: GeolocationPermissions.Callback?
@@ -611,6 +700,8 @@ class MainActivity : Activity() {
                             OfflineMap.ASSET_NAME to "application/octet-stream"
                         path == "/pois.json" ->
                             "pois.json" to "application/json"
+                        path.startsWith("/tiles/") ->
+                            return tileResponse(path)
                         path.startsWith("/fonts/") -> {
                             // /fonts/Noto Sans Regular/0-255.pbf
                             val range = path.substringAfterLast('/')
@@ -654,6 +745,27 @@ class MainActivity : Activity() {
         }
     }
 
+    /** v16: tile pre-renderizado do mapa leve, de assets/tiles.zip. */
+    private fun tileResponse(path: String): WebResourceResponse {
+        val empty = WebResourceResponse("text/plain", "UTF-8", 404,
+            "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+        return try {
+            val zip = tilesZip ?: run {
+                val tmp = java.io.File(cacheDir, "tiles.zip")
+                if (!tmp.exists() || tmp.length() == 0L) {
+                    assets.open("tiles.zip").use { input ->
+                        tmp.outputStream().use { input.copyTo(it) }
+                    }
+                }
+                java.util.zip.ZipFile(tmp).also { tilesZip = it }
+            }
+            val entry = zip.getEntry(path.removePrefix("/tiles/"))
+                ?: return empty
+            WebResourceResponse("image/webp", null,
+                zip.getInputStream(entry))
+        } catch (_: Exception) { empty }
+    }
+
     private fun loadGtaMapIfNeeded() {
         val web = gtaWebView ?: return
         val placeholder = findViewById<TextView>(R.id.gtaPlaceholder)
@@ -668,12 +780,40 @@ class MainActivity : Activity() {
         web.visibility = View.VISIBLE
         val minimap = LauncherPrefs.showMinimap(this)
         val pois = LauncherPrefs.showPois(this)
-        val sourceId = if (useGoogle) "google:$key" else "pmtiles-v10-mini:$minimap-pois:$pois"
+        // v16: mapa leve (tiles pre-renderizados no mesmo estilo
+        // GTA, canvas 2D) quando ligado em Configurar ou quando
+        // o WebGL ja falhou neste aparelho. Google opcional segue
+        // como estava.
+        val lite = !useGoogle && LauncherPrefs.useLiteMap(this)
+        val sourceId = when {
+            useGoogle -> "google:$key"
+            lite -> "lite-v16-pois:$pois"
+            else -> "pmtiles-v16-mini:$minimap-pois:$pois"
+        }
         if (loadedMapsKey == sourceId) return
         loadedMapsKey = sourceId
+        mapRendered = false
+        glTimeout?.let { handler.removeCallbacks(it) }
+        if (!useGoogle && !lite) {
+            // Se o MapLibre nao desenhar em 9 s, assume central
+            // fraca, grava a falha e recarrega no mapa leve.
+            val timeout = Runnable {
+                if (!mapRendered && loadedMapsKey == sourceId) {
+                    LauncherPrefs.prefs(this).edit()
+                        .putBoolean(LauncherPrefs.KEY_MAP_GL_FAILED, true)
+                        .apply()
+                    loadedMapsKey = null
+                    loadGtaMapIfNeeded()
+                }
+            }
+            glTimeout = timeout
+            handler.postDelayed(timeout, 9000L)
+        }
         web.loadDataWithBaseURL(
             if (useGoogle) "https://maps.googleapis.com/" else "https://launcher.local/",
-            gtaMapHtml(if (useGoogle) key else "", minimap, pois), "text/html", "UTF-8", null)
+            if (lite) LiteMap.html(pois)
+            else gtaMapHtml(if (useGoogle) key else "", minimap, pois),
+            "text/html", "UTF-8", null)
     }
 
     private fun pushLocationToMap() {
@@ -823,6 +963,8 @@ window.updatePos=function(lat,lng,heading,speed){
 <div id="erro"></div>
 <button id="btn-recenter" style="display:none;position:fixed;right:14px;bottom:84px;z-index:7;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(10,10,16,.88);color:#A855F7;font-size:26px;line-height:1;box-shadow:0 2px 14px rgba(0,0,0,.65)">◎</button>
 <script>
+function diag(o){try{if(window.AndroidDiag)AndroidDiag.report(JSON.stringify(o));}catch(e){}}
+window.onerror=function(m,s,l){diag({mode:'gl',event:'js-error',msg:String(m)+' @'+l});};
 var map=null, marker=null, dest=null, minimap=null, lastPos=null, lastHeading=-1;
 // v11: seguir o jogador e o padrao, mas arrastar/zoom manual
 // desliga o follow e o mapa fica livre pra explorar; so volta
@@ -1018,17 +1160,36 @@ function loadPois(targetMap){
  }).catch(function(e){console.log('pois: '+e.message);});
 }
 function initMap(){
+ try{
+  var c=document.createElement('canvas');
+  var gl=c.getContext('webgl2')||c.getContext('webgl')||
+   c.getContext('experimental-webgl');
+  var dbg=gl&&gl.getExtension('WEBGL_debug_renderer_info');
+  diag({mode:'gl',event:'webgl',ok:!!gl,
+   version:gl?gl.getParameter(gl.VERSION):null,
+   renderer:gl?(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
+    :gl.getParameter(gl.RENDERER)):null,
+   ua:navigator.userAgent});
+ }catch(e){diag({mode:'gl',event:'webgl',ok:false,msg:String(e)});}
  var protocol=new pmtiles.Protocol();
  maplibregl.addProtocol('pmtiles',protocol.tile);
  fetch('https://launcher.local/cianorte.pmtiles')
   .then(function(r){if(!r.ok)throw new Error('pmtiles '+r.status);return r.blob();})
+  .then(function(blob){diag({mode:'gl',event:'pmtiles',bytes:blob.size});
+   return blob;})
   .then(function(blob){
    var file=new File([blob],'cianorte.pmtiles');
    protocol.add(new pmtiles.PMTiles(new pmtiles.FileSource(file)));
    map=new maplibregl.Map({container:'map',style:gtaStyle(true,false),
     center:[-52.61,-23.66],zoom:15,minZoom:10,maxZoom:17,
     maxBounds:[[-52.85,-23.89],[-52.37,-23.43]],
+    antialias:false,pixelRatio:1,fadeDuration:0,
+    failIfMajorPerformanceCaveat:false,
     attributionControl:false});
+   map.on('error',function(e){diag({mode:'gl',event:'map-error',
+    msg:String(e&&e.error&&e.error.message||e)});});
+   map.on('idle',function(){diag({mode:'gl',event:'rendered',
+    tiles:map.areTilesLoaded()});});
    var el=document.createElement('div');
    el.className='player-arrow';
    // v14: chevron branco com contorno preto, seta do jogador GTA.
@@ -1076,6 +1237,7 @@ function initMap(){
    if(window._pending)updatePos(window._pending[0],window._pending[1],window._pending[2],window._pending[3]);
   })
   .catch(function(e){
+   diag({mode:'gl',event:'init-error',msg:String(e&&e.message||e)});
    var d=document.getElementById('erro'); d.style.display='block';
    d.textContent='Nao consegui abrir o mapa offline embutido: '+e.message;
   });
@@ -1274,15 +1436,10 @@ initMap();
             R.id.btnMenuMapa to { closePauseMenu() },
             R.id.btnMenuApps to { closePauseMenu(); openAllApps() },
             R.id.btnMenuMusica to {
-                closePauseMenu()
-                launchFirstPackage(listOf("com.spotify.music",
-                    "com.google.android.apps.youtube.music"))
+                closePauseMenu(); launchBtMusic()
             },
             R.id.btnMenuTelefone to {
-                closePauseMenu()
-                launchFirstPackage(listOf(
-                    "com.google.android.dialer", "com.android.dialer",
-                    "com.samsung.android.dialer", "com.whatsapp"))
+                closePauseMenu(); launchBtPhone()
             },
             R.id.btnMenuYoutube to {
                 closePauseMenu()
@@ -1342,6 +1499,11 @@ initMap();
         hidePoiCard()
         buildPauseList()
         findViewById<View>(R.id.gtaPauseMenu).visibility = View.VISIBLE
+        // v16: sem sobreposicao na tela START (foto na central:
+        // engrenagem sobre o chip CIANORTE, HUD sobre a lista).
+        findViewById<View>(R.id.btnGtaGear).visibility = View.GONE
+        findViewById<View>(R.id.gtaHud).visibility = View.GONE
+        findViewById<View>(R.id.tvMission).visibility = View.GONE
         // Mapa afasta para Cianorte inteira atras das abas/lista,
         // igual tela de mapa do menu de pausa do GTA V.
         gtaWebView?.evaluateJavascript(
@@ -1356,6 +1518,9 @@ initMap();
         pauseFilter = null
         hidePoiCard()
         findViewById<View>(R.id.gtaPauseMenu).visibility = View.GONE
+        findViewById<View>(R.id.btnGtaGear).visibility = View.VISIBLE
+        findViewById<View>(R.id.gtaHud).visibility = View.VISIBLE
+        updateMissionBar()
         gtaWebView?.evaluateJavascript(
             "if(window.setPauseMode){window.setPauseMode(false);}" +
             "if(window.setPoiFilter){window.setPoiFilter('');}" +

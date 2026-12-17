@@ -1,0 +1,21 @@
+Car Launcher v16 — mapa funcionando na multimídia (mapa leve)
+
+- Na central do Astra o mapa vetorial (WebGL) abria azul vazio.
+  Agora, se ele não desenhar em 9 segundos, o app cai sozinho
+  para o MAPA LEVE: tiles pré-renderizados no MESMO estilo GTA
+  (terra escura, ruas cinza, nomes de rua, blips quadrados,
+  rota roxa, seta branca), desenhados em canvas simples, sem
+  WebGL. Mesma estética, só o motor muda.
+- Também dá para ligar/desligar na mão: ⚙ Configurar →
+  "Mapa leve (central fraca, sem WebGL)".
+- Diagnóstico novo em ⚙ Configurar: versão, Android, WebView,
+  relatório do mapa (WebGL/erro/renderizou), GPS (provedor,
+  precisão, hora do GPS x hora do aparelho), com botão copiar.
+- Tela START sem sobreposição: engrenagem e HUD somem no menu
+  de pausa (não cobrem mais o chip CIANORTE nem a lista).
+
+Atualize pelo START → ATUALIZAR (Wi-Fi de casa) ou pela
+engrenagem ⚙ → Atualizar o launcher.
+- START → MÚSICA agora abre o app Música BT da central (não o
+  Spotify); TELEFONE prefere o Telefone BT. Candidatos BT
+  aparecem no Diagnóstico em Configurar.
