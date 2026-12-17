@@ -1,0 +1,9 @@
+Car Launcher v8 — localização de verdade + atualizador interno
+
+- Seta do jogador só aparece com posição real (GPS ou rede). Sem sinal, o mapa abre em Cianorte sem seta inventada, com status "Buscando GPS…" no HUD.
+- Correção do bug da v7: o app só ouvia o provedor GPS (dentro de casa ele não fixa) e nunca o de rede. Agora ouve GPS + rede (+ fused), pede a posição atual na abertura e usa a última posição conhecida se for recente.
+- Com fix, parado mostra 0 km/h; HUD mostra a precisão (ex.: GPS ±8 m).
+- Mini mapa legível: zoom 14,8 (várias ruas), ruas mais claras/largas e nomes das ruas dentro do radar.
+- Permissão de localização pedida na primeira abertura, com explicação, e em Configurar → Localização.
+- Novo: atualizador interno via GitHub Releases (Configurar → Atualizar o launcher). Das próximas versões em diante, atualiza por dentro do app.
+- Mapa offline de Cianorte continua embutido, sem baixar nada.

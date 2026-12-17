@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Responsivo: paisagem = central 1024x600; retrato = celular.
+     Ajustes de orientacao em MainActivity.applyResponsiveLayout().
+     Esquerda: relogio + data + velocimetro GPS.
+     Direita: grade de atalhos grandes (toque seguro dirigindo). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/frameRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A0A10">
+
+<LinearLayout
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:background="#0B0F14"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:id="@+id/leftPanel"
+        android:layout_width="300dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+
+        <LinearLayout
+            android:id="@+id/clockContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvClock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="--:--"
+            android:textColor="#FFFFFF"
+            android:textSize="72sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#9AA7B4"
+            android:textSize="18sp" />
+        </LinearLayout>
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="24dp" />
+
+        <LinearLayout
+            android:id="@+id/speedContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvSpeedLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="VELOCIDADE GPS"
+            android:textColor="#4CC9F0"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSpeed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="--"
+            android:textColor="#FFFFFF"
+            android:textSize="64sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvKmh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="km/h"
+            android:textColor="#9AA7B4"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tvSpeedHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="8dp"
+            android:text=""
+            android:textColor="#FFB703"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnLocation"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Permitir localizacao"
+            android:visibility="gone" />
+        </LinearLayout>
+
+        <Space
+            android:id="@+id/panelSpacer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/btnSettings"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="12dp"
+            android:text="⚙  CONFIGURAR"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <View
+        android:id="@+id/divider"
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="#26313D" />
+
+    <ScrollView
+        android:id="@+id/scrollShortcuts"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <GridLayout
+                android:id="@+id/gridShortcuts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="4" />
+
+            <Button
+                android:id="@+id/btnAllApps"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="12dp"
+                android:text="TODOS OS APPS"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvFooter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:text="Radio FM, Bluetooth e camera de re sao apps fechados da central: abra pelo atalho. A camera de re continua por cima do launcher."
+                android:textColor="#9AA7B4"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>
+
+    <!-- ===== Tema GTA Missao: mapa real (Google Maps) tela cheia + HUD + dock ===== -->
+    <FrameLayout
+        android:id="@+id/gtaLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0A0A10"
+        android:visibility="gone">
+
+        <WebView
+            android:id="@+id/gtaWebView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <TextView
+            android:id="@+id/gtaPlaceholder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="140dp"
+            android:text="🗺️  MAPA GTA\n\nBaixe o mapa offline de Cianorte em\n⚙ CONFIGURAR  →  Mapa offline\n(no Wi-Fi, uma vez so)"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:background="#10101A" />
+
+        <!-- Dock lateral estilo CarPlay -->
+        <LinearLayout
+            android:id="@+id/gtaDock"
+            android:layout_width="112dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="start"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:padding="8dp"
+            android:background="#CC12121C">
+
+            <Button android:id="@+id/btnDockMaps" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:text="🗺️\nMaps" android:textSize="14sp" />
+            <Button android:id="@+id/btnDockMusic" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:text="🎵\nMusica" android:textSize="14sp" />
+            <Button android:id="@+id/btnDockVideo" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:text="▶️\nYouTube" android:textSize="14sp" />
+            <Button android:id="@+id/btnDockPhone" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:text="📞\nTelefone" android:textSize="14sp" />
+            <Button android:id="@+id/btnGtaAllApps" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:text="▦\nApps" android:textSize="14sp" />
+            <Button android:id="@+id/btnGtaSettings" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:text="⚙\nConfigurar" android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- HUD superior direito: relogio + velocidade, estilo jogo -->
+        <LinearLayout
+            android:id="@+id/gtaHud"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="14dp"
+            android:orientation="vertical"
+            android:gravity="end"
+            android:padding="12dp"
+            android:background="#B312121C">
+
+            <TextView android:id="@+id/tvGtaClock" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--:--" android:textColor="#7CFC90" android:textSize="34sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvGtaSpeed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="-- km/h" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvGtaGpsStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Buscando GPS…" android:textColor="#FFB703" android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Objetivo da missao, barra inferior -->
+        <TextView
+            android:id="@+id/tvMission"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="18dp"
+            android:layout_marginStart="120dp"
+            android:padding="14dp"
+            android:text="MISSÃO: Vá até o destino"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:background="#CC2A1450" />
+    </FrameLayout>
+
+</FrameLayout>
