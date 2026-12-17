@@ -1133,9 +1133,9 @@ var CAT_STYLE={
  farmacia:'#EC4899',banco:'#EAB308',bar:'#A855F7',
  loja:'#38BDF8',saude:'#F43F5E',escola:'#60A5FA',
  igreja:'#E7E5E4',parque:'#4ADE80',academia:'#2DD4BF',
- servicos:'#94A3B8'};
+ servicos:'#94A3B8',barbearia:'#F472B6',oficina:'#FACC15',casa:'#4ADE80'};
 var CAT_PRIO={posto:1,mercado:2,farmacia:3,saude:4,restaurante:5,banco:6,
- loja:7,bar:8,escola:9,igreja:10,parque:11,academia:12,servicos:13};
+ loja:7,bar:8,escola:9,igreja:10,parque:11,academia:12,servicos:13,barbearia:14,oficina:15,casa:0};
 // v14 (conceito aprovado pelo Jean): blip QUADRADINHO colorido
 // estilo GTA, glifo branco por cima (carrinho, bomba, cruz,
 // garfo...), legivel em ~20px, sem rede/emoji.

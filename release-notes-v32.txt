@@ -1,0 +1,7 @@
+Car Launcher v32 — menos poluicao, mais variedade
+
+- Catalogo 1.334 -> 956 locais, espacamento maior entre
+  blips da mesma categoria.
+- Novas categorias com icone proprio: barbearia (tesoura
+  rosa) e oficina/mecanica (chave amarela), separadas de
+  servicos genericos (engrenagem) pelo nome do comercio.
