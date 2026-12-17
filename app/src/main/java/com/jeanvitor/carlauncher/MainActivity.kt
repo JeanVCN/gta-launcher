@@ -707,13 +707,14 @@ function initMap(){
  map=new google.maps.Map(document.getElementById('map'),{
   center:{lat:-23.66,lng:-52.61},zoom:16,styles:gtaStyle,
   disableDefaultUI:true,gestureHandling:'greedy',backgroundColor:'#10101A'});
+ map.addListener('dragstart',function(){followMode=false;});
  // Sem marcador ate chegar posicao real (nada de seta no centro).
  if(window._pending)updatePos(window._pending[0],window._pending[1],window._pending[2]);
  if(window._pendingDest)setDest(window._pendingDest[0],window._pendingDest[1]);
 }
 window.onResizeMap=function(){if(map&&window.google)google.maps.event.trigger(map,'resize');};
 window.addEventListener('resize',function(){setTimeout(window.onResizeMap,120);});
-var destMarker=null, menuOpen=false, savedZoom=16;
+var destMarker=null, menuOpen=false, savedZoom=16, followMode=true;
 window.setDest=function(lat,lng){
  if(!map||!window.google){window._pendingDest=[lat,lng];return;}
  if(!destMarker)destMarker=new google.maps.Marker({map:map});
@@ -733,7 +734,7 @@ window.updatePos=function(lat,lng,heading){
  if(!marker)marker=new google.maps.Marker({map:map,position:pos,icon:arrowIcon(0)});
  marker.setMap(map); marker.setPosition(pos);
  marker.setIcon(arrowIcon(heading>=0?heading:0));
- if(!menuOpen)map.panTo(pos);
+ if(!menuOpen&&followMode)map.panTo(pos);
 };
 </script></body></html>
 """.trimIndent().replace("__KEY__", key)
@@ -782,8 +783,14 @@ window.updatePos=function(lat,lng,heading){
  #erro{color:#fff;font-family:sans-serif;padding:24px;display:none}
 </style></head><body><div id="map"></div>
 <div id="minimap-wrap" style="display:none"><div id="minimap"></div><div id="mini-arrow">▲</div><div id="mini-search" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#9AA7B4;font-size:30px;font-family:sans-serif;text-shadow:0 0 4px #000">?</div></div>
-<div id="erro"></div><script>
+<div id="erro"></div>
+<button id="btn-recenter" style="display:none;position:fixed;right:14px;bottom:84px;z-index:7;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(10,10,16,.88);color:#A855F7;font-size:26px;line-height:1;box-shadow:0 2px 14px rgba(0,0,0,.65)">◎</button>
+<script>
 var map=null, marker=null, dest=null, minimap=null, lastPos=null, lastHeading=-1;
+// v11: seguir o jogador e o padrao, mas arrastar/zoom manual
+// desliga o follow e o mapa fica livre pra explorar; so volta
+// a seguir no botao de recentrar (ou ao fechar o menu START).
+var followMode=true;
 var SHOW_MINIMAP=__MINIMAP__;
 var SHOW_POIS=__POIS__;
 var SRC='pmtiles://cianorte.pmtiles';
@@ -828,9 +835,14 @@ function gtaStyle(withLabels,mini){
        :['interpolate',['linear'],['zoom'],10,1.8,15,10]}},
    {id:'boundaries',type:'line',source:'protomaps','source-layer':'boundaries',
     paint:{'line-color':'#3A3A55','line-width':1,'line-dasharray':[3,2]}},
+   // v11: rota CONTINUA estilo GTA (a tracejada da v10 ficou
+   // estranha): contorno escuro por baixo, roxo solido por cima.
+   {id:'route-casing',type:'line',source:'route',
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'#1E1033','line-width':8,'line-opacity':0.85}},
    {id:'route',type:'line',source:'route',
-    layout:{'line-cap':'round'},
-    paint:{'line-color':'#A855F7','line-width':4,'line-dasharray':[2,1.6]}},
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'#A855F7','line-width':5}},
    {id:'waypoint',type:'circle',source:'route',
     filter:['==',['geometry-type'],'Point'],
     paint:{'circle-radius':7,'circle-color':'#A855F7',
@@ -985,6 +997,17 @@ function initMap(){
    marker=new maplibregl.Marker({element:el,rotationAlignment:'map'})
     .setLngLat([-52.61,-23.66]).addTo(map);
    map.on('load',function(){window.onResizeMap();});
+   // v11: gesto manual no mapa = explorar livre. O GPS continua
+   // atualizando a seta, mas nao puxa a camera de volta.
+   function userMoved(){if(followMode){followMode=false;
+    document.getElementById('btn-recenter').style.display='block';}}
+   map.on('dragstart',userMoved);
+   map.on('zoomstart',function(e){if(e.originalEvent)userMoved();});
+   map.on('rotatestart',function(e){if(e.originalEvent)userMoved();});
+   document.getElementById('btn-recenter').addEventListener('click',function(){
+    followMode=true; this.style.display='none';
+    if(lastPos)map.easeTo({center:lastPos,zoom:15,duration:700});
+   });
    loadPois(map);
    map.on('click',function(e){
     var f=map.queryRenderedFeatures(e.point,
@@ -1077,6 +1100,8 @@ window.menuZoomOut=function(){
 };
 window.menuZoomBack=function(){
  menuOpen=false;
+ followMode=true;
+ document.getElementById('btn-recenter').style.display='none';
  if(!map)return;
  if(lastPos)map.easeTo({center:lastPos,zoom:15,duration:900});
  else if(savedView)map.easeTo({center:savedView.center,zoom:savedView.zoom,duration:900});
@@ -1102,7 +1127,7 @@ window.updatePos=function(lat,lng,heading){
  // Sem destino real definido, sem waypoint/rota inventados.
  var src=map.getSource('route');
  if(src)src.setData(routeData(pos));
- if(!menuOpen)map.panTo(pos);
+ if(!menuOpen&&followMode)map.panTo(pos);
  syncMinimap();
 };
 initMap();

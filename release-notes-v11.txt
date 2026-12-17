@@ -1,0 +1,15 @@
+Car Launcher v11 — rota contínua e mapa livre
+
+- Rota agora é linha contínua roxa estilo GTA, com contorno
+  escuro (a tracejada da v10 ficou estranha).
+- Arrastar ou dar zoom no mapa desliga o "seguir você": dá pra
+  explorar a cidade sem a câmera puxar de volta pro seu endereço.
+  O botão ◎ que aparece no canto recentra e volta a seguir.
+  Fechar o menu START também volta a seguir.
+- Primeira versão publicada automaticamente pelo GitHub Actions
+  (tag v11): compila, assina com a mesma chave e publica a
+  Release sozinho.
+
+Rota continua linha reta até o destino (ainda não é navegação
+curva a curva). Atualize pelo app: Configurar → Atualizar o
+launcher.
