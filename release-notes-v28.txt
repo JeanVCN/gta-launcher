@@ -1,0 +1,9 @@
+Car Launcher v28 — N na borda, blips GTA, catalogo maior
+
+- Disco N colado na borda da tela na direcao do norte,
+  igual radar do jogo.
+- Blips redesenhados no desenho do GTA: banco $, loja
+  camiseta, bar taca, farmacia pilula, servicos tesoura,
+  saude cruz, mercado cesta, posto bomba.
+- Catalogo de locais de 101 para 190 pontos de Cianorte,
+  extraidos da camada de POIs do proprio mapa offline.

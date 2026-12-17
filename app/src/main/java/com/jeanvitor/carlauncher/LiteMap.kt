@@ -102,6 +102,7 @@ function blipCanvas(cat){
  function line(x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
  function rect(x,y,w,h,fill){g.beginPath();g.rect(x,y,w,h);fill?g.fill():g.stroke();}
  function circ(x,y,r,fill){g.beginPath();g.arc(x,y,r,0,Math.PI*2);fill?g.fill():g.stroke();}
+ function lineWidthFix(g){g.lineWidth=2.6;line(0,-5,0,5);}
  if(cat==='mercado'){line(15,17,18,17);line(18,17,20,28);line(20,28,33,28);
   line(19,21,33,21);line(33,21,32,28);circ(21,32,2,true);circ(31,32,2,true);}
  else if(cat==='posto'){rect(17,15,11,18);rect(19,18,7,6,true);
@@ -109,13 +110,19 @@ function blipCanvas(cat){
  else if(cat==='restaurante'){line(19,15,19,33);line(16,15,16,21);
   line(22,15,22,21);line(16,21,22,21);line(30,15,30,33);
   g.beginPath();g.arc(30,19,4,Math.PI,0);g.stroke();}
- else if(cat==='farmacia'||cat==='saude'){rect(21,15,6,18,true);rect(15,21,18,6,true);}
- else if(cat==='banco'){line(14,19,24,13);line(24,13,34,19);
-  line(17,22,17,30);line(24,22,24,30);line(31,22,31,30);line(14,33,34,33);}
- else if(cat==='bar'){rect(17,18,13,15);g.beginPath();g.arc(33,25,4,-1.2,1.2);g.stroke();
-  circ(20,16,3,true);circ(26,15,3,true);}
- else if(cat==='loja'){line(17,20,31,20);line(18,20,19,33);line(30,20,29,33);
-  line(19,33,29,33);g.beginPath();g.arc(24,20,4,Math.PI,0);g.stroke();}
+ else if(cat==='saude'){rect(21,15,6,18,true);rect(15,21,18,6,true);}
+ else if(cat==='farmacia'){g.save();g.translate(24,24);g.rotate(-0.7);
+  g.beginPath();if(g.roundRect)g.roundRect(-11,-5,22,10,5);else g.rect(-11,-5,22,10);
+  g.fill();g.strokeStyle=col;lineWidthFix(g);g.restore();}
+ else if(cat==='servicos'){circ(17,17,4);circ(17,31,4);
+  line(20,20,33,32);line(20,28,33,16);}
+ else if(cat==='banco'){g.font='bold 24px sans-serif';g.textAlign='center';
+  g.textBaseline='middle';g.fillText('$',24,25);}
+ else if(cat==='bar'){line(15,15,33,15);line(15,15,24,25);line(33,15,24,25);
+  line(24,25,24,33);line(18,33,30,33);}
+ else if(cat==='loja'){g.beginPath();g.moveTo(19,14);g.lineTo(13,19);
+  g.lineTo(17,24);g.lineTo(17,34);g.lineTo(31,34);g.lineTo(31,24);
+  g.lineTo(35,19);g.lineTo(29,14);g.arc(24,14,5,0,Math.PI);g.closePath();g.fill();}
  else if(cat==='escola'){g.beginPath();g.moveTo(24,16);g.lineTo(35,21);
   g.lineTo(24,26);g.lineTo(13,21);g.closePath();g.fill();
   line(18,24,18,31);g.beginPath();g.arc(24,31,6,0,Math.PI);g.stroke();}
@@ -264,8 +271,11 @@ function draw(){
  // v27: disco N do radar, gira com o mapa (norte real).
  if(!menuOpen){
   var na=(bearing-90)*Math.PI/180;
-  var nr=Math.min(W,H)/2-36;
-  var nx=W/2+Math.cos(na)*nr, ny=H/2+Math.sin(na)*nr;
+  var dxn=Math.cos(na),dyn=Math.sin(na);
+  var tx=dxn>0.001?(W/2-26)/dxn:(dxn<-0.001?(-W/2+26)/dxn:1e9);
+  var ty=dyn>0.001?(H/2-26)/dyn:(dyn<-0.001?(-H/2+26)/dyn:1e9);
+  var tt=Math.min(tx,ty);
+  var nx=W/2+dxn*tt, ny=H/2+dyn*tt;
   ctx.beginPath();ctx.arc(nx,ny,14,0,7);
   ctx.fillStyle='rgba(0,0,0,0.8)';ctx.fill();
   ctx.lineWidth=1.5;ctx.strokeStyle='#FFFFFF';ctx.stroke();
