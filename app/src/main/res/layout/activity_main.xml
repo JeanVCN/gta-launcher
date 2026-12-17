@@ -284,13 +284,13 @@
                     android:paddingEnd="10dp"
                     android:paddingTop="10dp"
                     android:paddingBottom="6dp">
-                    <Button android:id="@+id/btnMenuMapa" android:layout_width="wrap_content" android:layout_height="40dp" android:minWidth="86dp" android:text="MAPA" android:textSize="15sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnMenuApps" android:layout_width="wrap_content" android:layout_height="40dp" android:minWidth="86dp" android:text="APPS" android:textSize="15sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnMenuMusica" android:layout_width="wrap_content" android:layout_height="40dp" android:minWidth="86dp" android:text="MÚSICA" android:textSize="15sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnMenuTelefone" android:layout_width="wrap_content" android:layout_height="40dp" android:minWidth="104dp" android:text="TELEFONE" android:textSize="15sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnMenuYoutube" android:layout_width="wrap_content" android:layout_height="40dp" android:minWidth="104dp" android:text="YOUTUBE" android:textSize="15sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnMenuConfigurar" android:layout_width="wrap_content" android:layout_height="40dp" android:minWidth="124dp" android:text="CONFIGURAR" android:textSize="15sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnMenuAtualizar" android:layout_width="wrap_content" android:layout_height="40dp" android:minWidth="112dp" android:text="ATUALIZAR" android:textSize="15sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMenuMapa" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="MAPA" android:textSize="15sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMenuApps" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="APPS" android:textSize="15sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMenuMusica" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="MÚSICA" android:textSize="15sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMenuTelefone" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="104dp" android:text="TELEFONE" android:textSize="15sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMenuYoutube" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="104dp" android:text="YOUTUBE" android:textSize="15sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMenuConfigurar" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="124dp" android:text="CONFIGURAR" android:textSize="15sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMenuAtualizar" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="112dp" android:text="ATUALIZAR" android:textSize="15sp" android:textStyle="bold" />
                 </LinearLayout>
             </HorizontalScrollView>
 
@@ -303,8 +303,8 @@
                 android:orientation="vertical"
                 android:paddingStart="6dp"
                 android:paddingEnd="10dp"
-                android:paddingTop="58dp"
-                android:paddingBottom="52dp">
+                android:paddingTop="68dp"
+                android:paddingBottom="64dp">
                 <TextView
                     android:id="@+id/tvPauseListTitle"
                     android:layout_width="wrap_content"
@@ -337,7 +337,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|start"
                 android:layout_marginStart="12dp"
-                android:layout_marginBottom="46dp"
+                android:layout_marginBottom="68dp"
                 android:paddingStart="10dp" android:paddingEnd="10dp"
                 android:paddingTop="4dp" android:paddingBottom="4dp"
                 android:text="CIANORTE"
@@ -356,7 +356,7 @@
                 android:gravity="center_vertical"
                 android:paddingStart="8dp" android:paddingEnd="8dp"
                 android:background="#D9000000">
-                <Button android:id="@+id/btnPauseBack" android:layout_width="wrap_content" android:layout_height="34dp" android:minWidth="76dp" android:text="‹ VOLTAR" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:background="#00000000" />
+                <Button android:id="@+id/btnPauseBack" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="76dp" android:text="‹ VOLTAR" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:background="#00000000" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="  Toque num local p/ marcar destino  •  Pinça p/ zoom"
                     android:textColor="#D8D8E8" android:textSize="12sp" />
@@ -369,7 +369,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|start"
                 android:layout_marginStart="12dp"
-                android:layout_marginBottom="84dp"
+                android:layout_marginBottom="92dp"
                 android:orientation="vertical"
                 android:padding="14dp"
                 android:background="#E6000000"
@@ -377,8 +377,8 @@
                 <TextView android:id="@+id/tvPoiName" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
                 <TextView android:id="@+id/tvPoiInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="" android:textColor="#B8B8CC" android:textSize="13sp" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
-                    <Button android:id="@+id/btnPoiMission" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:text="MARCAR DESTINO" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:background="#7C3AED" />
-                    <Button android:id="@+id/btnPoiClose" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginStart="8dp" android:minWidth="84dp" android:text="FECHAR" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:background="#26262E" />
+                    <Button android:id="@+id/btnPoiMission" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="MARCAR DESTINO" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:background="#7C3AED" />
+                    <Button android:id="@+id/btnPoiClose" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="8dp" android:minWidth="84dp" android:text="FECHAR" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:background="#26262E" />
                 </LinearLayout>
             </LinearLayout>
         </FrameLayout>
@@ -409,8 +409,8 @@
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="12dp"
             android:layout_marginBottom="12dp"
-            android:minWidth="92dp"
-            android:minHeight="44dp"
+            android:minWidth="104dp"
+            android:minHeight="52dp"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:text="▶ START"

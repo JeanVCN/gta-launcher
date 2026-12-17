@@ -1,0 +1,12 @@
+Car Launcher v15 — seta fluida + tela da multimídia conferida
+
+- Seta do jogador desliza entre as posições do GPS (antes dava
+  pulinhos, 1 posição por segundo). Rumo e velocidade suavizados.
+- Conferência para a tela 1024x600 da multimídia do Astra:
+  botões maiores (abas do START, lista de locais, VOLTAR,
+  cartão do local e o próprio START), sem corte nem sobreposição.
+- README com o passo a passo para instalar na multimídia sem
+  cabo: Wi-Fi de casa + navegador da central baixando o APK
+  daqui das Releases. Depois, atualiza por dentro do app.
+
+Atualize pela engrenagem ⚙ → Atualizar o launcher.

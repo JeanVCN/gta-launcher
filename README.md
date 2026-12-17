@@ -9,6 +9,68 @@ inicial (`HOME`). Se der ruim, desinstala e volta a interface original —
 sem risco de travar a central.
 
 
+## v15 — seta fluida + conferência 1024×600 (17/12/2026)
+
+versionCode 15 / versionName 1.5. Release automática no GitHub
+(tag `v15`): atualize pela engrenagem ⚙ → Atualizar o launcher,
+ou baixe o APK da Release (ver "Instalar na multimídia sem cabo").
+
+**Seta sem pulinho:** o GPS entrega ~1 posição por segundo e a
+seta teleportava entre uma e outra (teste do Jean de moto,
+17/12). Agora cada posição vira um trecho animado
+(`requestAnimationFrame`, velocidade constante) a partir de onde
+a seta está, com rumo suavizado pelo menor ângulo, velocidade do
+HUD com média móvel e um dead-reckoning curto (máx. 2,5 s, só em
+movimento) entre posições — a posição seguinte corrige sem salto.
+Parado não deriva; sem posição real continua sem seta; arrastar o
+mapa continua desligando o seguir-você (a seta anima igual).
+Salto grande (>300 m, sair de garagem/túnel) encaixa direto.
+Atualizações de localização pedidas a cada 500 ms (o GPS entrega
+no ritmo dele, ~1 Hz; rede/fused podem entregar mais).
+
+**Auditoria 1024×600 (central, densidade mdpi, dp≈px):** abas do
+START somam 758dp de largura (cabem sem rolar) e subiram de 40
+para **48dp** de altura; chips da lista da direita 42→**52dp**
+(lista 300dp, ~442dp de rolagem, ~8 chips visíveis); botão
+VOLTAR das dicas 34→48dp; botões do cartão do local 44→48dp;
+START 92×44→**104×52dp**; engrenagem 48×48 e chip de rota sem
+sobreposição (folga de 22dp); HUD ~108dp de altura no canto.
+Espaçamentos da lista/dicas ajustados para as novas alturas.
+Configurar já rolava e os botões têm 64dp — utilizável nos
+600dp de altura. Blips (~20px) e nomes de rua seguem legíveis.
+
+## Instalar na multimídia sem cabo (Wi-Fi de casa)
+
+Sem USB, sem depuração, sem Bluetooth (nessas centrais o
+Bluetooth costuma ser só telefone/música e não recebe arquivo).
+Em casa, com a central no **Wi-Fi de casa**:
+
+1. Na multimídia, conecte no Wi-Fi de casa (Configurações →
+   Wi-Fi). Não precisa de internet no celular.
+2. Abra o **Chrome/navegador da multimídia** e entre em
+   `github.com/JeanVCN/gta-launcher/releases`
+3. Na Release mais recente, baixe o arquivo
+   `car-launcher-vXX.apk` (o `.apk`, não o código-fonte).
+4. Abra o download e instale. Se pedir, permita instalar de
+   **fontes desconhecidas** para o navegador/arquivos.
+5. Abra o Car Launcher, permita a **localização** e escolha o
+   tema GTA Missão em ⚙ Configurar, se não abrir nele.
+6. Aperte **Home** → escolha **Car Launcher** → **Sempre**
+   (ou Configurações → Apps → Apps padrão → App inicial).
+7. **Para voltar** à interface original: escolha o launcher de
+   fábrica no mesmo lugar, ou desinstale o Car Launcher.
+
+Depois dessa primeira vez, as próximas versões vêm pelo
+**atualizador interno** (⚙ → Atualizar o launcher) com a central
+no Wi-Fi de casa — sem baixar nada na mão.
+
+**Checklist do primeiro teste na central:** GPS fixando ao ar
+livre (seta na rua certa, velocidade batendo), START abre o mapa
+de pausa e marca rota, atalhos de música/telefone Bluetooth
+abrem, câmera de ré continua abrindo por cima do launcher,
+desligar/ligar o carro e o Car Launcher continua como tela
+inicial, e a seta deslizando sem pulinho em movimento.
+
 ## v10 — redesign visual GTA V + só START (16/12/2026)
 
 APK: `car-launcher-v10.apk` (versionCode 10 / versionName 1.0,

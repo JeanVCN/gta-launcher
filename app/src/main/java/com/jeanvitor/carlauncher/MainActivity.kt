@@ -73,6 +73,9 @@ class MainActivity : Activity() {
     private var lastLat: Double? = null
     private var lastLng: Double? = null
     private var lastHeading: Float? = null
+    // v15: velocidade suavizada (EMA) p/ HUD nao pular a cada fix.
+    private var smoothSpeedMps = 0f
+    private var lastSpeedMps = 0f
     // v8: so existe seta do jogador com posicao REAL. Sem fix,
     // nada de seta roxa no centro padrao de Cianorte (parecia um
     // endereco aleatorio no print da v7).
@@ -116,8 +119,12 @@ class MainActivity : Activity() {
                 (!location.hasSpeed() || location.speed > 0.5f))
                 location.bearing else null
             // Com fix, parado e 0 km/h (nunca "--" com posicao real).
-            val kmh = if (location.hasSpeed())
-                Math.round(location.speed * 3.6f) else 0
+            // v15: EMA na velocidade; parado (<0,5 m/s) zera na hora.
+            val rawSpeed = if (location.hasSpeed()) location.speed else 0f
+            lastSpeedMps = rawSpeed
+            smoothSpeedMps = if (rawSpeed < 0.5f) 0f
+                else smoothSpeedMps + 0.35f * (rawSpeed - smoothSpeedMps)
+            val kmh = Math.round(smoothSpeedMps * 3.6f)
             tvSpeed.text = kmh.toString()
             tvSpeedHint.text = ""
             findViewById<TextView>(R.id.tvGtaSpeed)?.text = "$kmh km/h"
@@ -357,8 +364,8 @@ class MainActivity : Activity() {
         else
             FrameLayout.LayoutParams(dp(300),
                 FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END)
-        side.setPadding(dp(6), dp(if (portrait) 4 else 58), dp(10),
-            dp(if (portrait) 4 else 52))
+        side.setPadding(dp(6), dp(if (portrait) 4 else 68), dp(10),
+            dp(if (portrait) 4 else 64))
         findViewById<View>(R.id.tvPauseLocation).visibility =
             if (portrait) View.GONE else View.VISIBLE
         findViewById<LinearLayout>(R.id.poiCard).layoutParams =
@@ -367,7 +374,7 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.START).apply {
                 marginStart = dp(12); marginEnd = dp(12)
-                bottomMargin = dp(if (portrait) 356 else 84)
+                bottomMargin = dp(if (portrait) 356 else 92)
             }
         findViewById<TextView>(R.id.tvGtaClock).typeface = condensedBold()
         findViewById<TextView>(R.id.tvGtaSpeed).typeface = condensedBold()
@@ -682,7 +689,7 @@ class MainActivity : Activity() {
         }
         val heading = lastHeading ?: -1f
         web.evaluateJavascript(
-            "if(window.updatePos){window.updatePos($lat,$lng,$heading);}", null)
+            "if(window.updatePos){window.updatePos($lat,$lng,$heading,$lastSpeedMps);}", null)
     }
 
     private fun gtaMapHtml(key: String, minimap: Boolean, pois: Boolean): String {
@@ -719,7 +726,7 @@ function initMap(){
   disableDefaultUI:true,gestureHandling:'greedy',backgroundColor:'#10101A'});
  map.addListener('dragstart',function(){followMode=false;});
  // Sem marcador ate chegar posicao real (nada de seta no centro).
- if(window._pending)updatePos(window._pending[0],window._pending[1],window._pending[2]);
+ if(window._pending)updatePos(window._pending[0],window._pending[1],window._pending[2],window._pending[3]);
  if(window._pendingDest)setDest(window._pendingDest[0],window._pendingDest[1]);
 }
 window.onResizeMap=function(){if(map&&window.google)google.maps.event.trigger(map,'resize');};
@@ -737,14 +744,34 @@ window.menuZoomOut=function(){menuOpen=true;
  if(map){savedZoom=map.getZoom(); map.setZoom(11);}};
 window.menuZoomBack=function(){menuOpen=false;
  if(map)map.setZoom(savedZoom||16);};
-window.clearPos=function(){if(marker)marker.setMap(null);};
-window.updatePos=function(lat,lng,heading){
- if(!map){window._pending=[lat,lng,heading];return;}
+window.clearPos=function(){disp=null;anim=null;
+ if(animRaf)cancelAnimationFrame(animRaf);animRaf=0;
+ if(marker)marker.setMap(null);};
+// v15: mesma interpolacao do mapa offline (fix ~1/s nao pula).
+var disp=null,anim=null,animRaf=0,lastFixT=0,dispHeading=-1;
+function gStep(now){animRaf=0;if(!anim||!disp)return;
+ var t=(now-anim.t0)/anim.dur;
+ if(t<1){disp={lat:anim.from.lat+(anim.to.lat-anim.from.lat)*t,
+   lng:anim.from.lng+(anim.to.lng-anim.from.lng)*t};
+  if(anim.heading>=0){var d=((anim.heading-dispHeading+540)%360)-180;
+   dispHeading=dispHeading<0?anim.heading:(dispHeading+d*0.18+360)%360;}
+  marker.setPosition(disp);marker.setIcon(arrowIcon(dispHeading>=0?dispHeading:0));
+  if(!menuOpen&&followMode)map.panTo(disp);
+  animRaf=requestAnimationFrame(gStep);return;}
+ disp=anim.to;marker.setPosition(disp);
+ if(!menuOpen&&followMode)map.panTo(disp);}
+window.updatePos=function(lat,lng,heading,speed){
+ if(!map){window._pending=[lat,lng,heading,speed];return;}
  var pos={lat:lat,lng:lng};
  if(!marker)marker=new google.maps.Marker({map:map,position:pos,icon:arrowIcon(0)});
- marker.setMap(map); marker.setPosition(pos);
- marker.setIcon(arrowIcon(heading>=0?heading:0));
- if(!menuOpen&&followMode)map.panTo(pos);
+ marker.setMap(map);
+ var now=performance.now(),gap=lastFixT?now-lastFixT:1000;lastFixT=now;
+ if(!disp){disp=pos;dispHeading=heading>=0?heading:-1;
+  marker.setPosition(pos);marker.setIcon(arrowIcon(dispHeading>=0?dispHeading:0));
+  if(!menuOpen&&followMode)map.panTo(pos);return;}
+ anim={from:disp,to:pos,t0:now,dur:Math.max(400,Math.min(1500,gap)),
+  heading:heading};
+ if(!animRaf)animRaf=requestAnimationFrame(gStep);
 };
 </script></body></html>
 """.trimIndent().replace("__KEY__", key)
@@ -1021,7 +1048,7 @@ function initMap(){
    map.on('rotatestart',function(e){if(e.originalEvent)userMoved();});
    document.getElementById('btn-recenter').addEventListener('click',function(){
     followMode=true; this.style.display='none';
-    if(lastPos)map.easeTo({center:lastPos,zoom:15,duration:700});
+    if(dispPos||lastPos)map.easeTo({center:dispPos||lastPos,zoom:15,duration:700});
    });
    loadPois(map);
    map.on('click',function(e){
@@ -1046,7 +1073,7 @@ function initMap(){
     loadPois(minimap);
     minimap.on('error',function(e){console.log('minimap error: '+(e&&e.error&&e.error.message));});
    }
-   if(window._pending)updatePos(window._pending[0],window._pending[1],window._pending[2]);
+   if(window._pending)updatePos(window._pending[0],window._pending[1],window._pending[2],window._pending[3]);
   })
   .catch(function(e){
    var d=document.getElementById('erro'); d.style.display='block';
@@ -1058,11 +1085,11 @@ function syncMinimap(){
  // v8: zoom 14,8 (varias ruas/quadras legiveis; 16 era perto
  // demais, so predio apagado). Sem fix: centro de Cianorte,
  // '?' cinza, nenhuma seta fingindo ser o jogador.
- var pos=lastPos||[-52.61,-23.66];
+ var pos=dispPos||lastPos||[-52.61,-23.66];
  minimap.jumpTo({center:pos,zoom:14.8,
-  bearing:(lastPos&&lastHeading>=0)?lastHeading:0});
+  bearing:(lastPos&&dispHeading>=0)?dispHeading:0});
  var src=minimap.getSource('route');
- if(src)src.setData(routeData(lastPos));
+ if(src)src.setData(routeData(dispPos||lastPos));
 }
 window.onResizeMap=function(){
  // Resize em varias passadas: ao girar, o layout Android e o
@@ -1118,11 +1145,67 @@ window.menuZoomBack=function(){
  followMode=true;
  document.getElementById('btn-recenter').style.display='none';
  if(!map)return;
- if(lastPos)map.easeTo({center:lastPos,zoom:15,duration:900});
+ if(dispPos||lastPos)map.easeTo({center:dispPos||lastPos,zoom:15,duration:900});
  else if(savedView)map.easeTo({center:savedView.center,zoom:savedView.zoom,duration:900});
 };
+// ---- v15: movimento fluido da seta ----
+// GPS entrega ~1 fix/s; antes a seta teleportava entre fixes
+// ("pulinhos" no teste de moto do Jean). Agora cada fix vira um
+// trecho animado (requestAnimationFrame, velocidade constante)
+// a partir da posicao exibida, com rumo suavizado pelo menor
+// angulo e dead-reckoning curto (max. 2,5 s) entre fixes usando
+// velocidade+rumo do fix. Parado nao deriva; sem fix, sem seta.
+var dispPos=null, dispHeading=-1, anim=null, animRaf=0, lastFixT=0;
+var lastRouteT=0;
+function angLerp(a,b,t){var d=((b-a+540)%360)-180;return (a+d*t+360)%360;}
+function distM(a,b){var dx=(b[0]-a[0])*111320*Math.cos(a[1]*Math.PI/180);
+ var dy=(b[1]-a[1])*110540;return Math.sqrt(dx*dx+dy*dy);}
+function renderDisp(now){
+ if(!map||!dispPos)return;
+ if(marker){if(marker.getElement())marker.getElement().style.display='block';
+  marker.setLngLat(dispPos);
+  marker.setRotation(dispHeading>=0?dispHeading:0);}
+ if(!menuOpen&&followMode)map.jumpTo({center:dispPos});
+ // Rota/minimapa a ~10 Hz bastam e poupam a central fraca.
+ if(now-lastRouteT>100){lastRouteT=now;
+  var src=map.getSource('route');
+  if(src)src.setData(routeData(dispPos));
+  syncMinimap();}
+}
+function animStep(now){
+ animRaf=0;
+ if(!anim||!dispPos)return;
+ var t=(now-anim.t0)/anim.dur;
+ if(t<1){
+  dispPos=[anim.from[0]+(anim.to[0]-anim.from[0])*t,
+           anim.from[1]+(anim.to[1]-anim.from[1])*t];
+  if(anim.heading>=0)
+   dispHeading=dispHeading<0?anim.heading:angLerp(dispHeading,anim.heading,0.18);
+  renderDisp(now);
+  animRaf=requestAnimationFrame(animStep);
+  return;
+ }
+ dispPos=anim.to.slice();
+ if(anim.heading>=0)dispHeading=angLerp(
+  dispHeading<0?anim.heading:dispHeading,anim.heading,0.35);
+ // Dead-reckoning: segue na velocidade/rumo do fix por ate
+ // 2,5 s esperando o proximo; o fix seguinte corrige o rumo
+ // a partir de onde a seta esta (sem salto). Parado: nada.
+ var extra=now-(anim.t0+anim.dur);
+ if(anim.speed>1.5&&anim.heading>=0&&extra<2500){
+  var d=anim.speed*Math.min(extra,2500)/1000;
+  var r=anim.heading*Math.PI/180;
+  dispPos=[anim.to[0]+d*Math.sin(r)/(111320*Math.cos(anim.to[1]*Math.PI/180)),
+           anim.to[1]+d*Math.cos(r)/110540];
+  renderDisp(now);
+  animRaf=requestAnimationFrame(animStep);
+  return;
+ }
+ renderDisp(now);
+}
 window.clearPos=function(){
- lastPos=null; lastHeading=-1;
+ lastPos=null; lastHeading=-1; dispPos=null; dispHeading=-1;
+ anim=null; if(animRaf)cancelAnimationFrame(animRaf); animRaf=0;
  var a=document.getElementById('mini-arrow'); if(a)a.style.display='none';
  var q=document.getElementById('mini-search'); if(q)q.style.display='block';
  if(marker&&marker.getElement())marker.getElement().style.display='none';
@@ -1130,20 +1213,30 @@ window.clearPos=function(){
   if(src)src.setData(routeData(null));}
  syncMinimap();
 };
-window.updatePos=function(lat,lng,heading){
+window.updatePos=function(lat,lng,heading,speed){
  lastPos=[lng,lat]; lastHeading=(heading==null?-1:heading);
- if(!map){window._pending=[lat,lng,heading];return;}
+ if(!map){window._pending=[lat,lng,heading,speed];return;}
  var pos=[lng,lat];
- if(marker.getElement())marker.getElement().style.display='block';
- marker.setLngLat(pos);
- marker.setRotation(lastHeading>=0?lastHeading:0);
  var a=document.getElementById('mini-arrow'); if(a)a.style.display='block';
  var q=document.getElementById('mini-search'); if(q)q.style.display='none';
- // Sem destino real definido, sem waypoint/rota inventados.
- var src=map.getSource('route');
- if(src)src.setData(routeData(pos));
- if(!menuOpen&&followMode)map.panTo(pos);
- syncMinimap();
+ var now=performance.now();
+ var gap=lastFixT?now-lastFixT:1000; lastFixT=now;
+ // Primeiro fix ou salto grande (saiu de tunel/garagem): encaixa
+ // direto, sem deslizar pela cidade. Senao, trecho animado com
+ // duracao = intervalo entre fixes (limitado), partindo de onde
+ // a seta esta agora (inclui dead-reckoning) -> sem pulinho.
+ if(!dispPos||distM(dispPos,pos)>300){
+  dispPos=pos.slice();
+  if(lastHeading>=0)dispHeading=lastHeading;
+  anim={from:pos,to:pos,t0:now,dur:1,heading:lastHeading,
+   speed:speed||0};
+  renderDisp(now); syncMinimap();
+ }else{
+  anim={from:dispPos.slice(),to:pos,t0:now,
+   dur:Math.max(400,Math.min(1500,gap)),
+   heading:lastHeading,speed:speed||0};
+  if(!animRaf)animRaf=requestAnimationFrame(animStep);
+ }
 };
 initMap();
 </script></body></html>
@@ -1212,7 +1305,7 @@ initMap();
                     if (selected) 0xFFFFFFFF.toInt() else 0xD9000000.toInt(),
                     0xFF7C3AED.toInt())
                 layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)
                 ).apply { marginEnd = dp(6) }
                 setOnClickListener { action() }
             }
@@ -1278,7 +1371,7 @@ initMap();
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(8), dp(10), dp(8))
-            minimumHeight = dp(42)
+            minimumHeight = dp(52)
             isClickable = true; isFocusable = true
             background = chipState(
                 if (accent) 0xE62A1450.toInt() else 0xD9000000.toInt(),
@@ -1593,7 +1686,7 @@ initMap();
             for (provider in providers) {
                 try {
                     lm.requestLocationUpdates(
-                        provider, 1000L, 0f, locationListener,
+                        provider, 500L, 0f, locationListener,
                         Looper.getMainLooper())
                     started = true
                 } catch (_: Exception) {
