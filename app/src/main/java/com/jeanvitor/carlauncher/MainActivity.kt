@@ -1560,6 +1560,8 @@ initMap();
         // engrenagem sobre o chip CIANORTE, HUD sobre a lista).
         findViewById<View>(R.id.gtaHud).visibility = View.GONE
         findViewById<View>(R.id.tvMission).visibility = View.GONE
+        // v30: player e da home; no START vazava atras das abas.
+        findViewById<View>(R.id.miniPlayer).visibility = View.GONE
         // Mapa afasta para Cianorte inteira atras das abas/lista,
         // igual tela de mapa do menu de pausa do GTA V.
         gtaWebView?.evaluateJavascript(
@@ -1575,6 +1577,7 @@ initMap();
         hidePoiCard()
         findViewById<View>(R.id.gtaPauseMenu).visibility = View.GONE
         findViewById<View>(R.id.gtaHud).visibility = View.VISIBLE
+        findViewById<View>(R.id.miniPlayer).visibility = View.VISIBLE
         updateMissionBar()
         gtaWebView?.evaluateJavascript(
             "if(window.setPauseMode){window.setPauseMode(false);}" +

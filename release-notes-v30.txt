@@ -1,0 +1,12 @@
+Car Launcher v30 — blips GTA de verdade + catálogo CNPJ
+
+- Ícones novos sem quadradinho: glifo colorido com contorno
+  preto, estilo blip do GTA (game-icons.net, Delapouite e
+  Lorc, CC BY 3.0; crédito no Configurar).
+- Marcador N cortado na borda da tela, igual radar.
+- Player some quando abre o menu START.
+- Catálogo de comércios de Cianorte via dados abertos de
+  CNPJ da Receita Federal (dez/2026): 4.063 locais no mapa
+  (antes 190). Posição na rua certa, quadra aproximada.
+  Categorias densas (loja/serviços) só aparecem em zoom
+  perto pra não virar sopa de ícones.

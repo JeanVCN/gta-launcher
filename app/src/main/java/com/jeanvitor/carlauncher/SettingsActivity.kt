@@ -181,7 +181,10 @@ class SettingsActivity : Activity() {
                 "OpenStreetMap e foi bloqueada (erro 403); a v5 apaga " +
                 "aquele cache automaticamente e não baixa tile nenhum. " +
                 "Fora da área incluída o mapa fica vazio, mas HUD, " +
-                "velocidade GPS e atalhos continuam funcionando."
+                "velocidade GPS e atalhos continuam funcionando.\n\n" +
+                "Ícones do mapa: game-icons.net, por Delapouite e " +
+                "Lorc, licença CC BY 3.0 " +
+                "(https://creativecommons.org/licenses/by/3.0/)."
             textSize = 15f
             setPadding(0, 0, 0, 10)
         }
