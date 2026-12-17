@@ -287,7 +287,6 @@
                     <Button android:id="@+id/btnMenuMapa" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="MAPA" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuApps" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="APPS" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuRadio" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="RÁDIO" android:textSize="15sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnMenuMusica" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="MÚSICA" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuTelefone" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="104dp" android:text="TELEFONE" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuYoutube" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="104dp" android:text="YOUTUBE" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuConfigurar" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="124dp" android:text="CONFIGURAR" android:textSize="15sp" android:textStyle="bold" />
@@ -383,6 +382,22 @@
                 </LinearLayout>
             </LinearLayout>
         </FrameLayout>
+
+        <!-- v23: mini player na home (anterior/play/proxima) -->
+        <LinearLayout
+            android:id="@+id/miniPlayer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="12dp"
+            android:layout_marginBottom="12dp"
+            android:orientation="horizontal"
+            android:background="#D9000000"
+            android:padding="4dp">
+            <Button android:id="@+id/btnMiniPrev" android:layout_width="52dp" android:layout_height="48dp" android:minWidth="52dp" android:text="⏮" android:textSize="18sp" android:textColor="#FFFFFF" android:background="#00000000" />
+            <Button android:id="@+id/btnMiniPlay" android:layout_width="52dp" android:layout_height="48dp" android:minWidth="52dp" android:text="⏯" android:textSize="18sp" android:textColor="#FFFFFF" android:background="#00000000" />
+            <Button android:id="@+id/btnMiniNext" android:layout_width="52dp" android:layout_height="48dp" android:minWidth="52dp" android:text="⏭" android:textSize="18sp" android:textColor="#FFFFFF" android:background="#00000000" />
+        </LinearLayout>
 
         <!-- Um unico botao START, por cima de tudo -->
         <Button

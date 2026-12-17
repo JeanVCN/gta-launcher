@@ -147,8 +147,18 @@ function draw(){
   var bd=((target-bearing+540)%360)-180;
   bearing+=bd*0.12;
  }
+ // v23 (pesquisa GTA V): radar afasta com a velocidade, continuo.
+ // Parado zoom perto; rapido, ve mais estrada a frente.
+ if(!menuOpen&&followMode){
+  var kmh=dispSpeed*3.6;
+  var tz2=15.2-Math.min(1.6,kmh/60*1.2);
+  zoom+=(tz2-zoom)*0.04;
+ }
  ctx.save();
- ctx.translate(W/2,H/2);ctx.rotate(bearing*Math.PI/180);
+ ctx.translate(W/2,H/2);
+ // v23: perspectiva inclinada leve do radar em veiculo (GTA V).
+ if(!menuOpen&&followMode)ctx.scale(1,0.94);
+ ctx.rotate(bearing*Math.PI/180);
  ctx.translate(-W/2,-H/2);
  // Nivel de tile pre-renderizado mais perto do zoom atual:
  // z15 na home (zoom 15), z13 no START afastado (11,5).

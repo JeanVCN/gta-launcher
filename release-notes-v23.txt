@@ -1,0 +1,9 @@
+Car Launcher v23 — mini player + radar igual GTA
+
+- Mini player na home (canto inferior esquerdo): anterior,
+  play/pause e proxima por media keys, sem abrir app nenhum.
+  Aba MUSICA removida do START; RÁDIO continua pra trocar fonte.
+- Radar pesquisado do GTA V: zoom afasta continuo com a
+  velocidade (perto parado, longe rapido pra ver a estrada),
+  perspectiva inclinada leve em veiculo e disco N girando
+  com o mapa.

@@ -1439,6 +1439,21 @@ initMap();
     private var poiCardCustom: Pair<Double, Double>? = null
 
     private fun setupStartMenu() {
+        // v23: mini player da home — media keys, sem abrir app.
+        fun miniKey(code: Int) {
+            val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+            am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code))
+            am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code))
+        }
+        findViewById<Button>(R.id.btnMiniPrev).setOnClickListener {
+            miniKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        }
+        findViewById<Button>(R.id.btnMiniPlay).setOnClickListener {
+            miniKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        }
+        findViewById<Button>(R.id.btnMiniNext).setOnClickListener {
+            miniKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT)
+        }
         findViewById<Button>(R.id.btnStart).apply {
             background = chipState(0xD9000000.toInt(), 0xFF7C3AED.toInt())
             typeface = condensedBold()
@@ -1455,9 +1470,6 @@ initMap();
         val tabs = listOf(
             R.id.btnMenuMapa to { closePauseMenu() },
             R.id.btnMenuApps to { closePauseMenu(); openAllApps() },
-            R.id.btnMenuMusica to {
-                closePauseMenu(); launchBtMusic()
-            },
             R.id.btnMenuRadio to {
                 closePauseMenu()
                 startActivity(Intent(this, RadioActivity::class.java))
