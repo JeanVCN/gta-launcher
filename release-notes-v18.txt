@@ -1,0 +1,12 @@
+Car Launcher v18 — atualizador sem bloqueio do GitHub
+
+- O atualizador nao usa mais a API do GitHub (api.github.com),
+  que limita consultas sem login por IP e respondeu 403 na
+  central. Agora ele le o redirecionamento de
+  /releases/latest e monta a URL do APK pelo padrao da
+  release. Sem limite, sem token.
+- Correcao junto: tag vN compara com o versionCode, entao a
+  versao instalada nao parece desatualizada para sempre.
+
+Inclui tudo da v17 (rota pelas ruas, mapa leve padrao, APPS
+com apps da central, aba RADIO).

@@ -16,7 +16,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -41,8 +40,14 @@ import java.util.Locale
 object Updater {
 
     const val REPO = "JeanVCN/gta-launcher"
-    private const val API_URL =
-        "https://api.github.com/repos/JeanVCN/gta-launcher/releases/latest"
+    // v18: SEM api.github.com. A API sem login limita por IP
+    // (403 rate limit) e a central do Jean tomou esse bloqueio
+    // em 17/12/2026. A pagina /releases/latest redireciona para
+    // /releases/tag/vN sem limite de API: lemos o Location e
+    // montamos a URL do asset pelo padrao car-launcher-vN.apk
+    // que o workflow de release sempre publica.
+    private const val LATEST_URL =
+        "https://github.com/JeanVCN/gta-launcher/releases/latest"
 
     data class Release(
         val tag: String,
@@ -51,6 +56,12 @@ object Updater {
         val apkUrl: String,
         val apkName: String
     )
+
+    fun installedCode(activity: Activity): Int = try {
+        @Suppress("DEPRECATION")
+        activity.packageManager.getPackageInfo(activity.packageName, 0)
+            .versionCode
+    } catch (_: Exception) { 0 }
 
     fun installedVersion(activity: Activity): String = try {
         activity.packageManager.getPackageInfo(activity.packageName, 0)
@@ -73,7 +84,7 @@ object Updater {
                 if (activity.isFinishing || activity.isDestroyed) return@post
                 result.fold(
                     onSuccess = { release ->
-                        if (isNewer(release.tag, installedVersion(activity))) {
+                        if (isNewer(release.tag, installedVersion(activity), installedCode(activity))) {
                             showUpdateDialog(activity, release)
                         } else if (manual) {
                             AlertDialog.Builder(activity)
@@ -104,51 +115,30 @@ object Updater {
     private fun fetchLatest(): Result<Release> {
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(API_URL).openConnection() as HttpURLConnection).apply {
+            conn = (URL(LATEST_URL).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
                 readTimeout = 15_000
-                setRequestProperty("Accept", "application/vnd.github+json")
+                instanceFollowRedirects = false
+                requestMethod = "HEAD"
                 setRequestProperty("User-Agent", "CarLauncher-Astra")
             }
-            when (val code = conn.responseCode) {
-                200 -> {
-                    val json = JSONObject(
-                        conn.inputStream.bufferedReader().readText())
-                    val tag = json.optString("tag_name").trim()
-                    val assets = json.optJSONArray("assets")
-                    var apkUrl = ""
-                    var apkName = ""
-                    if (assets != null) {
-                        for (i in 0 until assets.length()) {
-                            val a = assets.optJSONObject(i) ?: continue
-                            val name = a.optString("name")
-                            if (name.lowercase().endsWith(".apk")) {
-                                apkUrl = a.optString("browser_download_url")
-                                apkName = name
-                                break
-                            }
-                        }
-                    }
-                    if (tag.isEmpty() || apkUrl.isEmpty()) {
-                        Result.failure(Exception(
-                            "A release mais recente ($tag) não tem APK " +
-                            "anexado. Publique uma Release no GitHub com " +
-                            "o arquivo .apk (veja o RELEASE.md)."))
-                    } else {
-                        Result.success(Release(
-                            tag = tag,
-                            name = json.optString("name").ifEmpty { tag },
-                            notes = json.optString("body").trim(),
-                            apkUrl = apkUrl,
-                            apkName = apkName
-                        ))
-                    }
-                }
-                404 -> Result.failure(Exception(
+            val code = conn.responseCode
+            val location = conn.getHeaderField("Location") ?: ""
+            val tag = location.substringAfterLast("/tag/").trim()
+                .takeIf { it.isNotEmpty() && !it.contains("/") }
+            when {
+                (code in 300..399) && tag != null -> Result.success(Release(
+                    tag = tag,
+                    name = tag,
+                    notes = "",
+                    apkUrl = "https://github.com/$REPO/releases/download/" +
+                        "$tag/car-launcher-$tag.apk",
+                    apkName = "car-launcher-$tag.apk"
+                ))
+                code == 404 -> Result.failure(Exception(
                     "Nenhuma release encontrada em github.com/$REPO. " +
                     "Confira se o repositório está público e se já " +
-                    "existe uma Release publicada com o APK anexado " +
-                    "(passo a passo no RELEASE.md)."))
+                    "existe uma Release publicada com o APK anexado."))
                 else -> Result.failure(Exception(
                     "O GitHub respondeu $code ao checar atualização. " +
                     "Tente de novo com internet."))
@@ -163,7 +153,7 @@ object Updater {
     }
 
     /** "v9", "0.9", "v0.9.1" > "0.8" ? Compara numero a numero. */
-    fun isNewer(tag: String, installed: String): Boolean {
+    fun isNewer(tag: String, installed: String, installedCode: Int = 0): Boolean {
         fun parts(v: String): List<Int> =
             v.trim().removePrefix("v").removePrefix("V")
                 .split(Regex("[^0-9]+"))
@@ -172,8 +162,10 @@ object Updater {
         val t = parts(tag)
         val i = parts(installed)
         if (t.isEmpty()) return false
-        // Tag de um numero so ("v9") = versionCode/versao maior.
-        if (t.size == 1 && i.isNotEmpty()) return t[0] > i[0]
+        // Tag de um numero so ("v17") compara com o versionCode
+        // (17), nao com o versionName (1.7) — senao a propria
+        // versao instalada pareceria sempre desatualizada.
+        if (t.size == 1) return t[0] > installedCode
         for (idx in 0 until maxOf(t.size, i.size)) {
             val tv = t.getOrElse(idx) { 0 }
             val iv = i.getOrElse(idx) { 0 }
