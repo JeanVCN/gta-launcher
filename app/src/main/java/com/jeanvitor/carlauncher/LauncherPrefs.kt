@@ -50,8 +50,11 @@ object LauncherPrefs {
     fun showMinimap(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_SHOW_MINIMAP, false)
     fun showPois(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_SHOW_POIS, true)
 
+    // v17 (pedido do Jean): mapa leve e o PADRAO — mesmo visual
+    // GTA, zero WebGL, roda igual no celular e na central fraca.
+    // O vetorial MapLibre continua em Configurar p/ quem quiser.
     fun mapMode(ctx: Context): String =
-        prefs(ctx).getString(KEY_MAP_MODE, "auto") ?: "auto"
+        prefs(ctx).getString(KEY_MAP_MODE, "lite") ?: "lite"
 
     /** Mapa leve em uso? Manual "lite", ou "auto" apos o WebGL
      *  ja ter falhado uma vez neste aparelho (v16, central). */

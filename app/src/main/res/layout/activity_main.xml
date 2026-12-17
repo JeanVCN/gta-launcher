@@ -287,6 +287,7 @@
                     <Button android:id="@+id/btnMenuMapa" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="MAPA" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuApps" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="APPS" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuMusica" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="MÚSICA" android:textSize="15sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMenuRadio" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="86dp" android:text="RÁDIO" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuTelefone" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="104dp" android:text="TELEFONE" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuYoutube" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="104dp" android:text="YOUTUBE" android:textSize="15sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnMenuConfigurar" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="124dp" android:text="CONFIGURAR" android:textSize="15sp" android:textStyle="bold" />

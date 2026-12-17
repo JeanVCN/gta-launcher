@@ -700,6 +700,8 @@ class MainActivity : Activity() {
                             OfflineMap.ASSET_NAME to "application/octet-stream"
                         path == "/pois.json" ->
                             "pois.json" to "application/json"
+                        path == "/road-graph.json" ->
+                            "road-graph.json" to "application/json"
                         path.startsWith("/tiles/") ->
                             return tileResponse(path)
                         path.startsWith("/fonts/") -> {
@@ -787,8 +789,8 @@ class MainActivity : Activity() {
         val lite = !useGoogle && LauncherPrefs.useLiteMap(this)
         val sourceId = when {
             useGoogle -> "google:$key"
-            lite -> "lite-v16-pois:$pois"
-            else -> "pmtiles-v16-mini:$minimap-pois:$pois"
+            lite -> "lite-v17-pois:$pois"
+            else -> "pmtiles-v17-mini:$minimap-pois:$pois"
         }
         if (loadedMapsKey == sourceId) return
         loadedMapsKey = sourceId
@@ -972,6 +974,24 @@ var map=null, marker=null, dest=null, minimap=null, lastPos=null, lastHeading=-1
 var followMode=true;
 var SHOW_MINIMAP=__MINIMAP__;
 var SHOW_POIS=__POIS__;
+__ROUTE_JS__
+var routeCoords=null,routeAt=0,routeFrom=null;
+function refreshRoute(force){
+ if(!dest||!lastPos){routeCoords=null;return;}
+ var now=Date.now();
+ if(!force&&routeCoords&&now-routeAt<4000)return;
+ if(!force&&routeFrom&&distM(routeFrom,lastPos)<40&&now-routeAt<15000)return;
+ routeAt=now;routeFrom=lastPos.slice();
+ var from=lastPos.slice(),to=dest.slice();
+ RouteCalc.compute(from,to,function(coords){
+  if(dest&&dest[0]===to[0]&&dest[1]===to[1]){
+   routeCoords=coords;
+   if(map){var src=map.getSource('route');
+    if(src)src.setData(routeData(lastPos));}
+   syncMinimap();
+  }
+ });
+}
 var SRC='pmtiles://cianorte.pmtiles';
 function gtaStyle(withLabels,mini){
  var styleSources={protomaps:{type:'vector',
@@ -1081,7 +1101,8 @@ function gtaStyle(withLabels,mini){
 function routeData(pos){
  var feats=[];
  if(dest){
-  if(pos)feats.push({type:'Feature',geometry:{type:'LineString',coordinates:[pos,dest]}});
+  if(pos)feats.push({type:'Feature',geometry:{type:'LineString',
+   coordinates:(routeCoords&&routeCoords.length>1)?routeCoords:[pos,dest]}});
   feats.push({type:'Feature',geometry:{type:'Point',coordinates:dest}});
  }
  return {type:'FeatureCollection',features:feats};
@@ -1268,13 +1289,13 @@ if(window.ResizeObserver){
   .observe(document.getElementById('map'));
 }
 window.setDest=function(lat,lng){
- dest=[lng,lat];
+ dest=[lng,lat];routeCoords=null;refreshRoute(true);
  if(map){var src=map.getSource('route');
   if(src)src.setData(routeData(lastPos));}
  syncMinimap();
 };
 window.clearDest=function(){
- dest=null;
+ dest=null;routeCoords=null;
  if(map){var src=map.getSource('route');
   if(src)src.setData(routeData(lastPos));}
  syncMinimap();
@@ -1377,6 +1398,7 @@ window.clearPos=function(){
 };
 window.updatePos=function(lat,lng,heading,speed){
  lastPos=[lng,lat]; lastHeading=(heading==null?-1:heading);
+ if(dest)refreshRoute(false);
  if(!map){window._pending=[lat,lng,heading,speed];return;}
  var pos=[lng,lat];
  var a=document.getElementById('mini-arrow'); if(a)a.style.display='block';
@@ -1404,6 +1426,7 @@ initMap();
 </script></body></html>
 """.trimIndent().replace("__MINIMAP__", minimap.toString())
             .replace("__POIS__", pois.toString())
+            .replace("__ROUTE_JS__", RouteGraph.JS)
     }
 
     // ---------- v9: START / menu pausa GTA + missao + blips ----------
@@ -1437,6 +1460,10 @@ initMap();
             R.id.btnMenuApps to { closePauseMenu(); openAllApps() },
             R.id.btnMenuMusica to {
                 closePauseMenu(); launchBtMusic()
+            },
+            R.id.btnMenuRadio to {
+                closePauseMenu()
+                startActivity(Intent(this, RadioActivity::class.java))
             },
             R.id.btnMenuTelefone to {
                 closePauseMenu(); launchBtPhone()
@@ -2046,16 +2073,9 @@ initMap();
     }
 
     private fun openAllApps() {
-        // Abre a lista completa de apps do sistema como seletor.
-        // Em centrais genericas isso costuma mostrar tambem os apps
-        // fechados (radio, BT, AV) que nao aparecem como launcher normal.
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        try {
-            startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(this, "Seletor de apps nao disponivel nesta central", Toast.LENGTH_SHORT).show()
-        }
+        // v17: grade propria. O seletor do sistema escondia os
+        // apps fechados da central (Musica BT nao aparecia).
+        startActivity(Intent(this, AppsActivity::class.java))
     }
 
     private companion object {

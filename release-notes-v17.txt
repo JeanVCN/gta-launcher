@@ -1,0 +1,15 @@
+Car Launcher v17 — rota pelas ruas, radio GTA, apps da central
+
+- Rota seguindo as ruas, 100% offline: grafo viario de
+  Cianorte extraido do mapa embutido + Dijkstra no aparelho.
+  Recalcula ao andar. Linha reta so como reserva.
+- Mapa leve (canvas, sem WebGL) vira o PADRAO — mesmo visual
+  GTA no celular e na central. Vetorial continua em Configurar.
+- APPS com grade propria incluindo apps fechados da central
+  (Musica BT, Telefone BT, Radio FM, AV), que o seletor do
+  sistema escondia.
+- Aba RADIO no START: roda de fontes estilo GTA (Radio FM,
+  Musica BT, Spotify, YouTube Music, silencio) + play/pause,
+  proxima/anterior e volume por media keys.
+
+Atualize pela engrenagem ou START -> ATUALIZAR.

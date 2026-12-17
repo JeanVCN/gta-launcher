@@ -36,10 +36,24 @@ object LiteMap {
 function diag(o){try{if(window.AndroidDiag)AndroidDiag.report(JSON.stringify(o));}catch(e){}}
 window.onerror=function(m,s,l){diag({mode:'lite',event:'js-error',msg:String(m)+' @'+l});};
 var SHOW_POIS=__POIS__;
+__ROUTE_JS__
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var W=0,H=0,DPR=1;
 var center=[-52.61,-23.66],zoom=15,followMode=true,menuOpen=false,pauseMode=false;
 var lastPos=null,dest=null,poiFilter='',pois=[];
+var routeCoords=null,routeAt=0,routeFrom=null;
+function refreshRoute(force){
+ if(!dest||!lastPos){routeCoords=null;return;}
+ var now=Date.now();
+ if(!force&&routeCoords&&now-routeAt<4000)return;
+ if(!force&&routeFrom&&distM(routeFrom,lastPos)<40&&now-routeAt<15000)return;
+ routeAt=now;routeFrom=lastPos.slice();
+ var from=lastPos.slice(),to=dest.slice();
+ RouteCalc.compute(from,to,function(coords){
+  if(dest&&dest[0]===to[0]&&dest[1]===to[1]){
+   routeCoords=coords;draw();}
+ });
+}
 var dispPos=null,dispHeading=-1,anim=null,animRaf=0,lastFixT=0;
 var tileCache={},tilesDrawn=0,reported=false;
 var CAT_STYLE={mercado:'#22C55E',posto:'#F97316',restaurante:'#EF4444',
@@ -146,12 +160,21 @@ function draw(){
  if(dest){
   var dp=toScreen(dest[0],dest[1]);
   if(dispPos){
-   var pp=toScreen(dispPos[0],dispPos[1]);
-   ctx.lineCap='round';
-   ctx.strokeStyle='#1E1033';ctx.lineWidth=8;ctx.globalAlpha=0.85;
-   ctx.beginPath();ctx.moveTo(pp[0],pp[1]);ctx.lineTo(dp[0],dp[1]);ctx.stroke();
-   ctx.globalAlpha=1;ctx.strokeStyle='#A855F7';ctx.lineWidth=5;
-   ctx.beginPath();ctx.moveTo(pp[0],pp[1]);ctx.lineTo(dp[0],dp[1]);ctx.stroke();
+   // v17: rota pelas ruas (grafo offline); linha reta so como
+   // reserva enquanto calcula ou se nao achar caminho.
+   var pts=(routeCoords&&routeCoords.length>1)?routeCoords:[dispPos,dest];
+   ctx.lineCap='round';ctx.lineJoin='round';
+   for(var pass=0;pass<2;pass++){
+    ctx.strokeStyle=pass?'#A855F7':'#1E1033';
+    ctx.lineWidth=pass?5:8;ctx.globalAlpha=pass?1:0.85;
+    ctx.beginPath();
+    for(var ri=0;ri<pts.length;ri++){
+     var rp=toScreen(pts[ri][0],pts[ri][1]);
+     if(ri===0)ctx.moveTo(rp[0],rp[1]);else ctx.lineTo(rp[0],rp[1]);
+    }
+    ctx.stroke();
+   }
+   ctx.globalAlpha=1;
   }
   ctx.beginPath();ctx.arc(dp[0],dp[1],7,0,Math.PI*2);
   ctx.fillStyle='#A855F7';ctx.fill();
@@ -290,8 +313,9 @@ window.menuZoomOut=function(){menuOpen=true;
 window.menuZoomBack=function(){menuOpen=false;followMode=true;
  document.getElementById('btn-recenter').style.display='none';
  animateView(dispPos||lastPos||center,15,900);};
-window.setDest=function(lat,lng){dest=[lng,lat];draw();};
-window.clearDest=function(){dest=null;draw();};
+window.setDest=function(lat,lng){dest=[lng,lat];routeCoords=null;
+ refreshRoute(true);draw();};
+window.clearDest=function(){dest=null;routeCoords=null;draw();};
 // ---- movimento fluido da seta (mesma logica da v15) ----
 function angLerp(a,b,t){var d=((b-a+540)%360)-180;return (a+d*t+360)%360;}
 function distM(a,b){var dx=(b[0]-a[0])*111320*Math.cos(a[1]*Math.PI/180);
@@ -327,6 +351,7 @@ window.clearPos=function(){
 };
 window.updatePos=function(lat,lng,heading,speed){
  lastPos=[lng,lat];
+ if(dest)refreshRoute(false);
  var pos=[lng,lat],now=performance.now();
  var gap=lastFixT?now-lastFixT:1000;lastFixT=now;
  if(!dispPos||distM(dispPos,pos)>300){
@@ -353,4 +378,5 @@ if(window._pending)updatePos(window._pending[0],window._pending[1],
  window._pending[2],window._pending[3]);
 </script></body></html>
 """.trimIndent().replace("__POIS__", pois.toString())
+        .replace("__ROUTE_JS__", RouteGraph.JS)
 }
