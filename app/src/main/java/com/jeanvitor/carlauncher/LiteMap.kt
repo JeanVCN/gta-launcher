@@ -138,6 +138,7 @@ function toScreen(lng,lat){
 function draw(){
  if(!W)return;
  ctx.setTransform(DPR,0,0,DPR,0,0);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.fillStyle='#0E0E13';ctx.fillRect(0,0,W,H);
  // v21: mapa gira (heading-up no follow, gesto de dois dedos
  // no explore). Camadas do mapa giram juntas; seta e blips
@@ -151,13 +152,13 @@ function draw(){
  // Parado zoom perto; rapido, ve mais estrada a frente.
  if(!menuOpen&&followMode){
   var kmh=dispSpeed*3.6;
-  var tz2=15.2-Math.min(1.6,kmh/60*1.2);
+  var tz2=15-Math.min(1.6,kmh/60*1.2);
   zoom+=(tz2-zoom)*0.04;
  }
  ctx.save();
  ctx.translate(W/2,H/2);
  // v23: perspectiva inclinada leve do radar em veiculo (GTA V).
- if(!menuOpen&&followMode)ctx.scale(1,0.94);
+ if(!menuOpen)ctx.scale(1,0.88); // radar inclinado sempre na home
  ctx.rotate(bearing*Math.PI/180);
  ctx.translate(-W/2,-H/2);
  // Nivel de tile pre-renderizado mais perto do zoom atual:
@@ -348,13 +349,13 @@ function handleTap(x,y){
 function gtaCamCenter(){
  if(!dispPos)return center;
  var h=(dispHeading>=0?dispHeading:0)*Math.PI/180;
- var ahead=dispSpeed>1?70:0; // metros a frente, so andando
+ var ahead=dispSpeed>1?70:45; // seta no terco inferior mesmo parado
  return [dispPos[0]+ahead*Math.sin(h)/(111320*Math.cos(dispPos[1]*Math.PI/180)),
          dispPos[1]+ahead*Math.cos(h)/110540];
 }
 document.getElementById('btn-recenter').addEventListener('click',function(){
  followMode=true;this.style.display='none';
- if(dispPos||lastPos)animateView(gtaCamCenter(),15.2,700);
+ if(dispPos||lastPos)animateView(gtaCamCenter(),15,700);
 });
 var viewAnim=null;
 function animateView(toCenter,toZoom,ms){
@@ -376,7 +377,7 @@ window.menuZoomOut=function(){menuOpen=true;bearing=0;
  animateView(lastPos||[-52.61,-23.66],11.5,900);};
 window.menuZoomBack=function(){menuOpen=false;followMode=true;
  document.getElementById('btn-recenter').style.display='none';
- animateView(dispPos?gtaCamCenter():(lastPos||center),15.2,900);};
+ animateView(dispPos?gtaCamCenter():(lastPos||center),15,900);};
 window.setDest=function(lat,lng){dest=[lng,lat];routeCoords=null;
  refreshRoute(true);draw();};
 window.clearDest=function(){dest=null;routeCoords=null;draw();};

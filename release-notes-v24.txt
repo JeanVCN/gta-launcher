@@ -1,0 +1,11 @@
+Car Launcher v24 — player de jogo + camera radar
+
+- Player refeito no canto superior esquerdo, visual de radio
+  de jogo (chip preto, nome da faixa em cima, controles
+  |<< >|| >>|). Nome da musica via sessao de midia ativa;
+  na primeira vez, tocar no player abre a permissao de
+  acesso a notificacoes.
+- Camera radar: inclinacao mais forte e sempre na home,
+  seta no terco inferior mesmo parado.
+- Nitidez: zoom de acompanhamento limitado a resolucao do
+  tile e suavizacao de imagem em alta qualidade.

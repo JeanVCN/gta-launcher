@@ -419,6 +419,22 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // v24: nome da faixa; toque no player sem permissao abre
+        // a tela de acesso a notificacoes uma unica vez.
+        val tvTrack = findViewById<android.widget.TextView>(R.id.tvTrack)
+        tvTrack.text = TrackListener.track?.let { "♪ $it" } ?: "♪ —"
+        findViewById<android.view.View>(R.id.miniPlayer).setOnClickListener {
+            if (TrackListener.track == null) {
+                try {
+                    startActivity(
+                        android.content.Intent(
+                            "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"
+                        )
+                    )
+                } catch (_: Exception) {
+                }
+            }
+        }
         gtaWebView?.onResume()
         // Rele tema/toggles salvos nas Configuracoes e reaplica sem reiniciar.
         applyPrefs()
