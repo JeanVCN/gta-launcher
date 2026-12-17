@@ -1,0 +1,10 @@
+Car Launcher v13 — sem botao do OpenStreetMap, engrenagem na home
+
+- Credito clicavel do OpenStreetMap removido da tela do mapa
+  (o credito continua em Configurar, na secao do mapa offline).
+- Engrenagem ⚙ discreta no canto inferior esquerdo da home,
+  abrindo Configurar direto — antes so existia como aba
+  rolavel dentro do menu START e era dificil de achar. E la
+  que fica o botao "Atualizar o launcher".
+
+Atualize pelo app ou baixe o APK desta release.

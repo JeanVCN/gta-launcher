@@ -1000,7 +1000,7 @@ function initMap(){
    map=new maplibregl.Map({container:'map',style:gtaStyle(true,false),
     center:[-52.61,-23.66],zoom:15,minZoom:10,maxZoom:17,
     maxBounds:[[-52.85,-23.89],[-52.37,-23.43]],
-    attributionControl:{compact:true}});
+    attributionControl:false});
    var el=document.createElement('div');
    el.className='player-arrow'; el.textContent='▲';
    el.style.display='none'; // sem fix real, sem seta (v8)
@@ -1156,6 +1156,9 @@ initMap();
     private var poiCardCustom: Pair<Double, Double>? = null
 
     private fun setupStartMenu() {
+        findViewById<Button>(R.id.btnGtaGear).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         findViewById<Button>(R.id.btnStart).apply {
             background = chipState(0xD9000000.toInt(), 0xFF7C3AED.toInt())
             typeface = condensedBold()
