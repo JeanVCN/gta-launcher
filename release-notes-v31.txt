@@ -1,0 +1,7 @@
+Car Launcher v31 — mapa respirando
+
+- Catalogo enxuto: 4.063 -> 1.334 locais. Ficam os mais
+  importantes de cada categoria, sem repetir blip da mesma
+  categoria a poucos metros (loja/servicos 1.480/946 ->
+  276/242, saude 478 -> 112 com hospital priorizado).
+- Loja/servicos so em zoom bem perto.

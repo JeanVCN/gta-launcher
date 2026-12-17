@@ -68,7 +68,7 @@ var MAJOR=['mercado','posto','saude','banco','restaurante','farmacia'];
 function poiVisible(p){
  if(poiFilter)return p.cat===poiFilter;
  if(p.cat==='casa')return true;
- if(p.cat==='loja'||p.cat==='servicos')return zoom>=15;
+ if(p.cat==='loja'||p.cat==='servicos')return zoom>=15.3;
  if(MAJOR.indexOf(p.cat)>=0)return zoom>=13.5;
  return zoom>=14.5;
 }
