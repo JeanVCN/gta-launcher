@@ -14,3 +14,7 @@ Car Launcher v36 — Configurar rapido e diagnostico enxuto
   BT de novo nao revarre tudo.
 - O botao "Copiar diagnostico" usa o texto ja calculado.
 - Nada muda na rota, no relogio nem no atualizador.
+- Mini player: tocar nele agora abre a Musica BT (antes abria
+  um seletor de launcher na central). Toque longo abre o
+  acesso a notificacoes, pra liberar o nome da faixa, e o
+  nome da faixa atualiza ao vivo, sem precisar sair e voltar.

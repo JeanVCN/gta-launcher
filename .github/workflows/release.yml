@@ -45,7 +45,14 @@ jobs:
           APK="car-launcher-${TAG}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           NOTES="release-notes-${TAG}.txt"
-          if [ -f "$NOTES" ]; then
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # Tag republicada (correcao na mesma versao): troca o
+            # APK e as notas da Release que ja existe.
+            gh release upload "$TAG" "$APK" --clobber
+            if [ -f "$NOTES" ]; then
+              gh release edit "$TAG" --title "Car Launcher ${TAG}" --notes-file "$NOTES"
+            fi
+          elif [ -f "$NOTES" ]; then
             gh release create "$TAG" "$APK" --title "Car Launcher ${TAG}" --notes-file "$NOTES"
           else
             gh release create "$TAG" "$APK" --title "Car Launcher ${TAG}" --generate-notes

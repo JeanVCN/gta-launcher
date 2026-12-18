@@ -102,6 +102,12 @@ class MainActivity : Activity() {
     private val clockTick = object : Runnable {
         override fun run() {
             updateClock()
+            // v36: nome da faixa ao vivo (antes so no onResume).
+            val trackText = TrackListener.track?.let { "♪ $it" } ?: "♪ —"
+            val tvTrack = findViewById<TextView>(R.id.tvTrack)
+            if (tvTrack != null && tvTrack.text.toString() != trackText) {
+                tvTrack.text = trackText
+            }
             // Fix velho (>30 s sem update): velocidade volta a "--"
             // e o status avisa; a seta fica na ultima posicao REAL,
             // nunca volta para um centro inventado.
@@ -423,21 +429,31 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // v24: nome da faixa; toque no player sem permissao abre
-        // a tela de acesso a notificacoes uma unica vez.
+        // v24: nome da faixa no mini player.
+        // v36: toque abre a Musica BT (antes, sem faixa, abria
+        // as configuracoes de notificacao e a central mostrava
+        // um seletor de launcher). Toque longo abre o acesso a
+        // notificacoes, p/ liberar o nome da faixa. Os botoes
+        // anterior/play/proxima sao filhos com clique proprio
+        // e nao disparam o clique do pai.
         val tvTrack = findViewById<android.widget.TextView>(R.id.tvTrack)
         tvTrack.text = TrackListener.track?.let { "♪ $it" } ?: "♪ —"
-        findViewById<android.view.View>(R.id.miniPlayer).setOnClickListener {
-            if (TrackListener.track == null) {
-                try {
-                    startActivity(
-                        android.content.Intent(
-                            "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"
-                        )
+        val miniPlayer = findViewById<android.view.View>(R.id.miniPlayer)
+        miniPlayer.setOnClickListener { launchBtMusic() }
+        miniPlayer.setOnLongClickListener {
+            Toast.makeText(this,
+                "Acesso a notificações: libere o Car Launcher " +
+                "para o nome da faixa aparecer no mini player.",
+                Toast.LENGTH_LONG).show()
+            try {
+                startActivity(
+                    android.content.Intent(
+                        "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"
                     )
-                } catch (_: Exception) {
-                }
+                )
+            } catch (_: Exception) {
             }
+            true
         }
         gtaWebView?.onResume()
         injectHome()
@@ -584,11 +600,9 @@ class MainActivity : Activity() {
         val bt = BtApps.best(this, music = true)
         if (bt != null && BtApps.launch(this, bt)) return
         // v34: sem cair em Spotify/Configuracoes (Jean confirmou:
-        // nao e pra abrir pelo Spotify). A lista completa das
-        // telas da central esta no diagnostico p/ identificar.
+        // nao e pra abrir pelo Spotify).
         Toast.makeText(this,
-            "App de Música BT não identificado nesta central. " +
-            "Veja Configurar → Diagnóstico e me mande a foto.",
+            "App de Música BT não identificado nesta central.",
             Toast.LENGTH_LONG).show()
     }
 
