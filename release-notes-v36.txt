@@ -28,3 +28,6 @@ Car Launcher v36 — Configurar rapido e diagnostico enxuto
   ativa, a tecla de midia do sistema e um comando direto pro
   app Bluetooth da central. Melhor esforco — o teste na
   multimidia confirma se a central aceita.
+- Mini player ganhou volume -/+ (igual ao da tela RADIO, que
+  ja funcionava na central) e os controles da RADIO usam o
+  mesmo caminho novo do mini player, inclusive o Silencio.

@@ -124,17 +124,12 @@ class RadioActivity : Activity() {
         setContentView(root)
     }
 
-    private fun mediaKey(code: Int) {
-        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
-        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
-    }
+    // v36: mesmo controle em camadas do mini player
+    // (MediaControls) — media key sozinha nao chegava na
+    // reproducao Bluetooth da central.
+    private fun mediaKey(code: Int) = MediaControls.send(this, code)
 
-    private fun volume(dir: Int) {
-        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        am.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir,
-            AudioManager.FLAG_SHOW_UI)
-    }
+    private fun volume(dir: Int) = MediaControls.volume(this, dir)
 
     private fun norm(t: String): String = Normalizer
         .normalize(t.lowercase(Locale.ROOT), Normalizer.Form.NFD)
@@ -146,8 +141,7 @@ class RadioActivity : Activity() {
         val bt = BtApps.best(this, music = true)
         if (bt == null || !BtApps.launch(this, bt)) {
             Toast.makeText(this,
-                "App de Música BT não identificado nesta central. " +
-                "Veja Configurar → Diagnóstico e me mande a foto.",
+                "App de Música BT não identificado nesta central.",
                 Toast.LENGTH_LONG).show()
         }
     }
