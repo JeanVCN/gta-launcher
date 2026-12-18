@@ -42,6 +42,10 @@ class SettingsActivity : Activity() {
     private val genericButtons = mutableListOf<Button>()
     private lateinit var offlineStatus: TextView
     private lateinit var locationBtn: Button
+    // v36: diagnostico calculado em segundo plano (a varredura
+    // de apps BT na thread principal travava a abertura da
+    // tela na central fraca); cache p/ o botao copiar.
+    @Volatile private var diagCache: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -283,22 +287,39 @@ class SettingsActivity : Activity() {
         })
 
         // v16: diagnostico foto-amigavel (mapa/GPS/WebView).
+        // v36: abre na hora com placeholder; o texto (que varre
+        // os apps BT da central) calcula em segundo plano.
         addSection("Diagnóstico (mapa e GPS)")
         val diagText = TextView(this).apply {
-            text = diagnosticsText()
+            text = "Carregando diagnóstico…"
             textSize = 14f
             typeface = android.graphics.Typeface.MONOSPACE
             setPadding(0, 0, 0, 10)
         }
         sectionLabels += diagText
         root.addView(diagText)
+        Thread {
+            val text = try { diagnosticsText() } catch (e: Exception) {
+                "Diagnóstico falhou: ${e.javaClass.simpleName}: ${e.message}"
+            }
+            diagCache = text
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) diagText.text = text
+            }
+        }.start()
         root.addView(bigButton("Copiar diagnóstico") {
-            val cm = getSystemService(CLIPBOARD_SERVICE)
-                as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                "diagnostico", diagnosticsText()))
-            Toast.makeText(this, "Diagnóstico copiado.",
-                Toast.LENGTH_SHORT).show()
+            val text = diagCache
+            if (text == null) {
+                Toast.makeText(this, "Diagnóstico ainda carregando…",
+                    Toast.LENGTH_SHORT).show()
+            } else {
+                val cm = getSystemService(CLIPBOARD_SERVICE)
+                    as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                    "diagnostico", text))
+                Toast.makeText(this, "Diagnóstico copiado.",
+                    Toast.LENGTH_SHORT).show()
+            }
         })
 
         val hint = TextView(this).apply {
