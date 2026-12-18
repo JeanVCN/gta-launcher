@@ -398,33 +398,8 @@ class SettingsActivity : Activity() {
                 (if (osrmAt > 0) " (${fmt.format(Date(osrmAt))})" else "") +
                 ": " + prefs.getString(LauncherPrefs.KEY_OSRM_LAST,
                     "(nenhuma tentativa ainda)"))
-            appendLine("Candidatos Musica BT:\n  " +
-                btCandidateLabels(music = true).ifEmpty { "(nenhum)" })
-            appendLine("Candidatos Telefone BT:\n  " +
-                btCandidateLabels(music = false).ifEmpty { "(nenhum)" })
-            // v34: todas as telas dos pacotes nxos/yunovo, sem
-            // filtro, p/ achar a musica BT pelo nome real.
-            append("Todas as telas nxos/yunovo:\n  " +
-                BtApps.vendorDump(this@SettingsActivity)
-                    .joinToString("\n  ") {
-                        "${it.label}=${it.pkg}/" +
-                        it.activity.substringAfterLast('.') +
-                        if (it.exported) "" else " (nao-exportada)"
-                    }.ifEmpty { "(nenhuma)" })
         }
     }
-
-    /**
-     * v33: candidatos a app BT da central, p/ foto do Jean.
-     * Lista ampla (BtApps): rotulo=pacote/activity + score, p/
-     * identificar o app real de musica/telefone Bluetooth que
-     * nao aparece na grade de apps.
-     */
-    private fun btCandidateLabels(music: Boolean): String =
-        BtApps.candidates(this, music).take(10).joinToString("\n  ") {
-            "${it.label}=${it.pkg}/${it.activity.substringAfterLast('.')}" +
-                " (${it.score}${if (it.exported) "" else ", nao-exportada"})"
-        }
 
     private fun hasLocationPermission(): Boolean =
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==

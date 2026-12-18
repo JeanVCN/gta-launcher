@@ -1,17 +1,16 @@
-Car Launcher v36 — Configurar abre rapido
+Car Launcher v36 — Configurar rapido e diagnostico enxuto
 
-- A tela Configurar demorava muito pra abrir na multimidia:
-  o diagnostico (que varre todos os apps da central pra achar
-  os apps Bluetooth) era calculado na abertura da tela,
-  travando tudo ate terminar. Agora a tela abre na hora e o
-  diagnostico carrega em segundo plano, aparecendo sozinho
-  quando fica pronto ("Carregando diagnostico..." enquanto
-  isso).
-- A varredura de apps Bluetooth virou uma so (antes eram
-  tres: musica, telefone e lista da central) e fica guardada
-  por 1 minuto: reabrir o Configurar e tocar em Musica BT /
-  Telefone BT nao revarre tudo de novo.
-- O botao "Copiar diagnostico" usa o texto ja calculado, sem
-  recalcular nada.
-- Nada muda no conteudo do diagnostico, na rota, no relogio
-  nem no atualizador.
+- Musica BT confirmado abrindo na multimidia (v35). Com isso
+  as listas de identificacao Bluetooth (candidatos de musica/
+  telefone e todas as telas da central) sairam do
+  diagnostico: fica so o necessario — versao, aparelho,
+  mapa, GPS, relogio e ultima rota.
+- A tela Configurar demorava muito pra abrir porque o
+  diagnostico era calculado na abertura, travando a tela.
+  Agora ela abre na hora e o diagnostico carrega em segundo
+  plano ("Carregando diagnostico..." enquanto isso).
+- A varredura de apps Bluetooth dos atalhos virou uma so e
+  fica guardada por 1 minuto: tocar em Musica BT / Telefone
+  BT de novo nao revarre tudo.
+- O botao "Copiar diagnostico" usa o texto ja calculado.
+- Nada muda na rota, no relogio nem no atualizador.

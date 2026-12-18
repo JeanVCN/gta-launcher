@@ -62,15 +62,17 @@ object BtApps {
     // v36: varredura unica com cache curto. Antes, abrir
     // Configurar rodava 3x getInstalledPackages(GET_ACTIVITIES)
     // com loadLabel() em cada activity (musica, telefone e
-    // vendorDump) na thread principal — a tela demorava muito
-    // pra abrir na central fraca. Agora uma varredura so
-    // alimenta as tres listas e fica em cache por 60s, entao
+    // lista da central) na thread principal — a tela demorava
+    // muito pra abrir na central fraca. As listas de
+    // candidatos sairam do diagnostico (Musica BT confirmado
+    // abrindo na v35); a varredura fica so p/ os atalhos.
+    // Agora uma varredura so
+    // alimenta as duas listas e fica em cache por 60s, entao
     // reabrir Configurar e tocar em Musica BT/Telefone BT
     // nao revarre tudo. Pontuacao identica a v35.
     private class Scan(
         val music: List<Candidate>,
-        val phone: List<Candidate>,
-        val vendor: List<Candidate>
+        val phone: List<Candidate>
     )
 
     @Volatile private var cachedScan: Scan? = null
@@ -78,14 +80,6 @@ object BtApps {
 
     fun candidates(ctx: Context, music: Boolean): List<Candidate> =
         if (music) scan(ctx).music else scan(ctx).phone
-
-    /**
-     * v34: TODAS as activities dos pacotes da central
-     * (nxos/yunovo), sem filtro — a tela de musica BT pode ter
-     * nome que nenhum filtro pega; a lista vai pro diagnostico
-     * p/ identificar pela foto.
-     */
-    fun vendorDump(ctx: Context): List<Candidate> = scan(ctx).vendor
 
     @Synchronized
     private fun scan(ctx: Context): Scan {
@@ -107,7 +101,6 @@ object BtApps {
 
         val foundMusic = mutableMapOf<String, Candidate>()
         val foundPhone = mutableMapOf<String, Candidate>()
-        val vendor = mutableListOf<Candidate>()
         val packages = try {
             @Suppress("DEPRECATION")
             pm.getInstalledPackages(PackageManager.GET_ACTIVITIES)
@@ -126,10 +119,6 @@ object BtApps {
                     act.loadLabel(pm).toString()
                 } catch (_: Exception) { appLabel }
                 val label = actLabel.ifBlank { appLabel }
-                if (isVendorPkg) {
-                    vendor += Candidate(label, pkg, act.name,
-                        act.exported, 0)
-                }
                 if (pkg == ctx.packageName) continue
                 // Rotulo + pacote + classe da activity: o sinal de
                 // BT pode estar so no nome da classe.
@@ -159,10 +148,7 @@ object BtApps {
             }
         val result = Scan(
             foundMusic.values.sortedWith(order),
-            foundPhone.values.sortedWith(order),
-            vendor.sortedWith(
-                compareByDescending<Candidate> { it.exported }
-                    .thenBy { it.activity })
+            foundPhone.values.sortedWith(order)
         )
         cachedScan = result
         cachedAtMs = now
