@@ -46,7 +46,10 @@ object BtApps {
         "com.zlink", "com.hzbhd", "com.microntek", "com.eonon",
         "com.joying", "com.carletter", "com.autochips",
         "com.allwinner", "com.spd", "com.tw.", "com.klyde",
-        "com.junsun", "com.ylb", "com.bonroad", "com.wits"
+        "com.junsun", "com.ylb", "com.bonroad", "com.wits",
+        // v34: a central do Astra e Yunovo/NXOS (Telefone BT
+        // achado em cn.yunovo.nxos.bt na foto do diagnostico).
+        "cn.yunovo", "com.yunovo", "cn.nxos", "com.nxos"
     )
 
     private fun norm(t: String) = Normalizer
@@ -56,7 +59,8 @@ object BtApps {
     fun candidates(ctx: Context, music: Boolean): List<Candidate> {
         val pm = ctx.packageManager
         val kind = if (music)
-            listOf("music", "musica", "audio", "a2dp", "media")
+            listOf("music", "musica", "audio", "a2dp", "avrcp",
+                "player", "media")
         else
             listOf("phone", "telefone", "dialer", "call", "ligacao")
         val strongKind = kind.dropLast(if (music) 1 else 0)
@@ -86,6 +90,7 @@ object BtApps {
                 pkgInfo.applicationInfo?.loadLabel(pm)?.toString() ?: pkg
             } catch (_: Exception) { pkg }
             val vendor = VENDOR_PREFIXES.any { pkg.startsWith(it) }
+            val nxos = pkg.contains("nxos") || pkg.contains("yunovo")
             for (act in pkgInfo.activities ?: emptyArray()) {
                 val actLabel = try {
                     act.loadLabel(pm).toString()
@@ -94,13 +99,28 @@ object BtApps {
                 // Rotulo + pacote + classe da activity: o sinal de
                 // BT pode estar so no nome da classe.
                 val hay = norm("$label $appLabel $pkg ${act.name}")
+                // v34: nunca Música BT — configuracoes do Android,
+                // transferencia de arquivo, pareamento/permissao e
+                // Spotify (Jean: musica BT e o player da central).
+                if (music && (pkg == "com.android.settings" ||
+                        pkg == "com.spotify.music" ||
+                        hay.contains("bluetoothopp") ||
+                        hay.contains("pairing") ||
+                        hay.contains("requestpermission") ||
+                        hay.contains("talking") ||
+                        hay.contains("dialer"))) continue
                 val hasBt = hay.contains("bluetooth") ||
                     Regex("(^|[^a-z])bt([^a-z]|$)").containsMatchIn(hay) ||
                     hay.contains("a2dp")
                 val hasKind = strongKind.any { hay.contains(it) }
                 val hasMedia = music && hay.contains("media")
                 val score = when {
+                    nxos && hasKind -> 110
                     hasBt && hasKind -> 100
+                    // nxos so com BT (ex.: BluetoothActivity do
+                    // telefone) nao abre sozinho: fica no
+                    // diagnostico ate a foto confirmar.
+                    nxos && hasBt -> 55
                     pkg.contains("btmusic") ||
                         pkg.contains("bluetoothmusic") -> 95
                     vendor && hasBt -> 85
@@ -126,6 +146,37 @@ object BtApps {
         return found.values.sortedWith(
             compareByDescending<Candidate> { it.exported }
                 .thenByDescending { it.score })
+    }
+
+    /**
+     * v34: TODAS as activities dos pacotes da central
+     * (nxos/yunovo), sem filtro — a tela de musica BT pode ter
+     * nome que nenhum filtro pega; a lista vai pro diagnostico
+     * p/ identificar pela foto.
+     */
+    fun vendorDump(ctx: Context): List<Candidate> {
+        val pm = ctx.packageManager
+        val out = mutableListOf<Candidate>()
+        val packages = try {
+            @Suppress("DEPRECATION")
+            pm.getInstalledPackages(PackageManager.GET_ACTIVITIES)
+        } catch (_: Exception) { emptyList() }
+        for (pkgInfo in packages) {
+            val pkg = pkgInfo.packageName
+            if (!pkg.contains("nxos") && !pkg.contains("yunovo")) continue
+            val appLabel = try {
+                pkgInfo.applicationInfo?.loadLabel(pm)?.toString() ?: pkg
+            } catch (_: Exception) { pkg }
+            for (act in pkgInfo.activities ?: emptyArray()) {
+                val label = try { act.loadLabel(pm).toString() }
+                    catch (_: Exception) { appLabel }
+                out += Candidate(label.ifBlank { appLabel }, pkg,
+                    act.name, act.exported, 0)
+            }
+        }
+        return out.sortedWith(
+            compareByDescending<Candidate> { it.exported }
+                .thenBy { it.activity })
     }
 
     /** Melhor candidato chamavel; null se so houver score fraco. */

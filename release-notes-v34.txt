@@ -1,0 +1,20 @@
+Car Launcher v34 — correcoes do teste da v33 na multimidia
+
+- Musica BT: a descoberta agora conhece o fabricante da
+  central (Yunovo/NXOS, pacote cn.yunovo.nxos.bt — o mesmo
+  do Telefone BT) e procura o player la dentro (music/a2dp/
+  avrcp/player). Configuracoes do Android, transferencia de
+  arquivo, pareamento e Spotify nunca mais sao abertos como
+  Musica BT: se o player nao for identificado, o app avisa e
+  o diagnostico em Configurar lista TODAS as telas dos
+  pacotes nxos/yunovo, sem filtro, p/ identificar pela foto.
+- Data/hora da central: se a data estiver claramente errada
+  (era o caso: 04/05, mes errado), o atualizador e a rota
+  avisam em portugues p/ acertar a data nas configuracoes
+  da multimidia — data errada quebra o certificado HTTPS
+  do GitHub e do servico de rota (atualizador "indisponivel"
+  e rota reta mesmo com internet).
+- Mapa leve: corrigido o erro "diag is not a function" do
+  diagnostico (variavel local sombreava a funcao diag).
+- Versao instalada visivel no topo de Configurar:
+  "Versao instalada: 3.4 (v34)", acima de Tema.

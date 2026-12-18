@@ -79,7 +79,7 @@ object Updater {
 
     fun check(activity: Activity, manual: Boolean) {
         Thread {
-            val result = fetchLatest()
+            val result = fetchLatest(activity)
             Handler(Looper.getMainLooper()).post {
                 if (activity.isFinishing || activity.isDestroyed) return@post
                 result.fold(
@@ -112,7 +112,7 @@ object Updater {
         }.start()
     }
 
-    private fun fetchLatest(): Result<Release> {
+    private fun fetchLatest(activity: Activity): Result<Release> {
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL(LATEST_URL).openConnection() as HttpURLConnection).apply {
@@ -144,9 +144,13 @@ object Updater {
                     "Tente de novo com internet."))
             }
         } catch (_: Exception) {
+            // v34: data errada da central quebra o certificado
+            // HTTPS do GitHub (foi o caso 04/05 na v33).
+            val clock = ClockCheck.warning(activity)
             Result.failure(Exception(
                 "Sem internet ou GitHub inacessível agora. " +
-                "Conecte no Wi-Fi e tente de novo."))
+                "Conecte no Wi-Fi e tente de novo." +
+                (if (clock != null) "\n\n$clock" else "")))
         } finally {
             conn?.disconnect()
         }

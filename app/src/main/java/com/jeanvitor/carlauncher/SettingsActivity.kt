@@ -65,6 +65,19 @@ class SettingsActivity : Activity() {
         }
         root.addView(title)
 
+        // v34: versao visivel no topo (Jean nao achou na v33 —
+        // estava enterrada no diagnostico).
+        val versionTop = TextView(this).apply {
+            text = "Versão instalada: " +
+                "${Updater.installedVersion(this@SettingsActivity)} " +
+                "(v${Updater.installedCode(this@SettingsActivity)})"
+            textSize = 20f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, 6, 0, 6)
+        }
+        sectionLabels += versionTop
+        root.addView(versionTop)
+
         addSection("Tema")
         listOf(
             LauncherPrefs.THEME_ESPORTE to "●  Escuro Esportivo  (preto + vermelho)",
@@ -353,11 +366,25 @@ class SettingsActivity : Activity() {
             } else {
                 appendLine("Ultimo fix: nenhum ainda")
             }
-            appendLine("Hora do aparelho agora: ${fmt.format(Date())}")
+            appendLine("Hora do aparelho agora: " +
+                SimpleDateFormat("dd/MM/yyyy HH:mm:ss",
+                    Locale("pt", "BR")).format(Date()))
+            ClockCheck.warning(this@SettingsActivity)?.let {
+                appendLine("RELOGIO: $it")
+            }
             appendLine("Candidatos Musica BT:\n  " +
                 btCandidateLabels(music = true).ifEmpty { "(nenhum)" })
-            append("Candidatos Telefone BT:\n  " +
+            appendLine("Candidatos Telefone BT:\n  " +
                 btCandidateLabels(music = false).ifEmpty { "(nenhum)" })
+            // v34: todas as telas dos pacotes nxos/yunovo, sem
+            // filtro, p/ achar a musica BT pelo nome real.
+            append("Todas as telas nxos/yunovo:\n  " +
+                BtApps.vendorDump(this@SettingsActivity)
+                    .joinToString("\n  ") {
+                        "${it.label}=${it.pkg}/" +
+                        it.activity.substringAfterLast('.') +
+                        if (it.exported) "" else " (nao-exportada)"
+                    }.ifEmpty { "(nenhuma)" })
         }
     }
 

@@ -582,8 +582,13 @@ class MainActivity : Activity() {
         // nao ter icone de launcher nem "bt" no rotulo.
         val bt = BtApps.best(this, music = true)
         if (bt != null && BtApps.launch(this, bt)) return
-        launchFirstPackage(listOf("com.spotify.music",
-            "com.google.android.apps.youtube.music"))
+        // v34: sem cair em Spotify/Configuracoes (Jean confirmou:
+        // nao e pra abrir pelo Spotify). A lista completa das
+        // telas da central esta no diagnostico p/ identificar.
+        Toast.makeText(this,
+            "App de Música BT não identificado nesta central. " +
+            "Veja Configurar → Diagnóstico e me mande a foto.",
+            Toast.LENGTH_LONG).show()
     }
 
     private fun launchBtPhone() {
@@ -678,14 +683,20 @@ class MainActivity : Activity() {
                         conn.connectTimeout = 6000
                         conn.readTimeout = 6000
                         conn.setRequestProperty("User-Agent",
-                            "GTA-Launcher/3.3 (Android; rota OSRM)")
+                            "GTA-Launcher/3.4 (Android; rota OSRM)")
                         if (conn.responseCode == 200) {
                             body = conn.inputStream
                                 .bufferedReader().use { it.readText() }
                         }
                         conn.disconnect()
                     } catch (_: Exception) { body = null }
-                    handler.post { routeDone(web, cbId, body) }
+                    handler.post {
+                        routeDone(web, cbId, body)
+                        // v34: rota reta pode ser data errada da
+                        // central quebrando o HTTPS do OSRM.
+                        if (body == null) ClockCheck.warnOnce(
+                            this@MainActivity, "rota")
+                    }
                 }.start()
             }
         }, "AndroidRoute")

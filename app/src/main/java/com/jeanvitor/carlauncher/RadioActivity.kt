@@ -146,7 +146,8 @@ class RadioActivity : Activity() {
         val bt = BtApps.best(this, music = true)
         if (bt == null || !BtApps.launch(this, bt)) {
             Toast.makeText(this,
-                "Música BT não encontrada nesta central",
+                "App de Música BT não identificado nesta central. " +
+                "Veja Configurar → Diagnóstico e me mande a foto.",
                 Toast.LENGTH_LONG).show()
         }
     }

@@ -1,9 +1,10 @@
 # Como publicar uma atualização do Car Launcher (GitHub Releases)
 
-Repositório: **https://github.com/JeanVCN/gta-launcher-**
-(sim, o nome termina com hífen — é assim mesmo que o app procura:
-`JeanVCN/gta-launcher-`. Se um dia renomear o repo, tem que mudar
-a constante `REPO`/`API_URL` em `Updater.kt` e gerar um APK novo.)
+Repositório: **https://github.com/JeanVCN/gta-launcher**
+(sem hífen no final — conferido em 18/12/2026: o nome antigo
+`gta-launcher-` só redireciona. É `JeanVCN/gta-launcher` que o
+app procura na constante `REPO` em `Updater.kt`. Se um dia
+renomear o repo, tem que mudar essa constante e gerar APK novo.)
 
 O atualizador dentro do app lê a **release mais recente** desse
 repositório. Para ele funcionar, três coisas precisam ser verdade:
@@ -17,7 +18,7 @@ repositório. Para ele funcionar, três coisas precisam ser verdade:
 
 1. Instale a v10 no celular do jeito de sempre (baixando pelo app
    Muse) e teste: blips de comércio, missão e menu START.
-2. No GitHub, abra o repositório `JeanVCN/gta-launcher-` →
+2. No GitHub, abra o repositório `JeanVCN/gta-launcher` →
    **Releases** (lado direito) → **Create a new release**
    (ou **Draft a new release**).
 3. Em **Choose a tag**, digite `v10` e clique em

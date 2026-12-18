@@ -154,9 +154,9 @@ function draw(){
  var tz=zoom>=13.6?15:13;
  var scale=Math.pow(2,zoom-tz),ts=512*scale;
  var c=proj(center[0],center[1],tz);
- var diag=Math.hypot(W,H)/2/scale;
- var x0=Math.floor((c[0]-diag)/512),x1=Math.floor((c[0]+diag)/512);
- var y0=Math.floor((c[1]-diag)/512),y1=Math.floor((c[1]+diag)/512);
+ var diagR=Math.hypot(W,H)/2/scale;
+ var x0=Math.floor((c[0]-diagR)/512),x1=Math.floor((c[0]+diagR)/512);
+ var y0=Math.floor((c[1]-diagR)/512),y1=Math.floor((c[1]+diagR)/512);
  var drawn=0;
  for(var tx=x0;tx<=x1;tx++)for(var ty=y0;ty<=y1;ty++){
   var im=tileImg(tz,tx,ty);
