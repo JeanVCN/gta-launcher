@@ -11,6 +11,9 @@
     <!-- Atualizador interno (GitHub Releases): baixar o APK novo
          dentro do app e abrir o instalador do Android. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- v37: perfil AVRCP controller (controle da Musica BT)
+         via reflection; permissao normal no Android 8.1. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
 
     <application
         android:allowBackup="false"

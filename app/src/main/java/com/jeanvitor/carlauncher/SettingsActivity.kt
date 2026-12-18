@@ -398,6 +398,15 @@ class SettingsActivity : Activity() {
                 (if (osrmAt > 0) " (${fmt.format(Date(osrmAt))})" else "") +
                 ": " + prefs.getString(LauncherPrefs.KEY_OSRM_LAST,
                     "(nenhuma tentativa ainda)"))
+            // v37: onde o controle de midia parou (AVRCP etc.).
+            val mediaAt = prefs.getLong(
+                LauncherPrefs.KEY_MEDIA_AT, 0L)
+            appendLine("Controle midia" +
+                (if (mediaAt > 0)
+                    " (${fmt.format(Date(mediaAt))})" else "") +
+                ": " + prefs.getString(
+                    LauncherPrefs.KEY_MEDIA_LAST,
+                    "(nenhuma tentativa ainda)"))
         }
     }
 

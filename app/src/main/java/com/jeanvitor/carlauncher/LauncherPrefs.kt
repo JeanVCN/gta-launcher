@@ -34,6 +34,10 @@ object LauncherPrefs {
     // p/ diagnostico fotografavel quando a rota fica reta.
     const val KEY_OSRM_LAST = "osrm_last"
     const val KEY_OSRM_AT = "osrm_at"
+    // v37: resultado da ultima tentativa de controle de midia
+    // (AVRCP/sessao/broadcast), p/ diagnostico fotografavel.
+    const val KEY_MEDIA_LAST = "media_last"
+    const val KEY_MEDIA_AT = "media_at"
 
     const val THEME_ESPORTE = "esporte"
     const val THEME_AZUL = "azul"

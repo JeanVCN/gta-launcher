@@ -1,0 +1,24 @@
+Car Launcher v37 — Musica BT: tentativa AVRCP direta
+
+- Teste da v36 na multimidia: a linha da rota segue as ruas
+  e o volume do mini player funciona. Mas o nome da faixa
+  continua sem aparecer e anterior/play/proxima ainda nao
+  controlam a Musica BT.
+- Nova tentativa, mais funda: controle Bluetooth AVRCP
+  direto (a central como controle remoto do celular), via
+  reflection, porque esse perfil e escondido no Android.
+  Se a central expuser o perfil, anterior/play/pause/proxima
+  vao por ele; se nao expuser, nada quebra e caem nas
+  tentativas anteriores (sessao de midia, tecla do sistema,
+  comando pro app BT).
+- Nome da faixa: alem da sessao de midia, agora tenta os
+  metadados do AVRCP e o titulo/texto das notificacoes do
+  app Bluetooth da central. Se a central nao entregar o nome
+  por nenhum caminho, continua "♪ —" (limitacao dela).
+- Diagnostico ganhou uma linha "Controle midia" registrando
+  a ultima tentativa (proxy AVRCP conectou? quantos
+  aparelhos? comando entregue ou recusado? sessao ativa?),
+  pra foto mostrar exatamente onde para.
+- Melhor esforco honesto: stack da central e fechado, sem
+  garantia. O teste na multimidia e o veredito.
+- Rota, relogio, volume, Configurar e atualizador intocados.

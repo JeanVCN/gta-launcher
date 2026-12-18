@@ -26,6 +26,14 @@ import android.service.notification.NotificationListenerService
  * OnActiveSessionsChangedListener, sem callback duplicado.
  * Se a central nunca publicar sessao/metadados do BT, o nome
  * fica "♪ —" mesmo: limitacao da central, nao inventamos faixa.
+ *
+ * v37: nome da faixa tambem pelas notificacoes do app
+ * Bluetooth da central (pacote nxos/yunovo ou o pacote que o
+ * BtApps identifica como Musica BT): titulo/texto da
+ * notificacao viram candidato quando a sessao nao entrega
+ * metadado. E o refresh consulta os metadados AVRCP
+ * (AvrcpControl) como outra fonte. Sessao de midia continua
+ * tendo prioridade sobre notificacao.
  */
 class TrackListener : NotificationListenerService() {
     companion object {
@@ -45,9 +53,24 @@ class TrackListener : NotificationListenerService() {
     private var sessionsListener:
         MediaSessionManager.OnActiveSessionsChangedListener? = null
 
+    // v37: faixa vinda de notificacao do app BT da central
+    // (so vale enquanto a sessao de midia nao entregar nome).
+    @Volatile private var notifTrack: String? = null
+
+    // Pacote da Musica BT (BtApps), descoberto em segundo
+    // plano uma vez — a varredura nao pode travar o listener.
+    @Volatile private var btPkg: String? = null
+    @Volatile private var btPkgSearched = false
+
     override fun onListenerConnected() {
+        AvrcpControl.ensureInit(this)
         refresh()
         watchSessions()
+        // Notificacoes ja ativas (musica ja tocando ao ligar).
+        try {
+            activeNotifications?.forEach { inspectNotification(it) }
+        } catch (_: Exception) {
+        }
     }
 
     override fun onListenerDisconnected() {
@@ -68,7 +91,86 @@ class TrackListener : NotificationListenerService() {
     override fun onNotificationPosted(
         sbn: android.service.notification.StatusBarNotification?
     ) {
+        if (sbn != null) inspectNotification(sbn)
         refresh()
+    }
+
+    override fun onNotificationRemoved(
+        sbn: android.service.notification.StatusBarNotification?
+    ) {
+        // Notificacao do BT sumiu: nao segura nome velho.
+        if (sbn != null && isVendorBt(sbn.packageName)) {
+            notifTrack = null
+            refresh()
+        }
+    }
+
+    private fun isVendorBt(pkg: String?): Boolean {
+        if (pkg.isNullOrBlank()) return false
+        val lower = pkg.lowercase()
+        return lower.contains("nxos") || lower.contains("yunovo") ||
+            pkg == btPkg
+    }
+
+    /**
+     * v37: titulo/texto da notificacao do app BT da central
+     * como candidato a nome da faixa. So pacotes do fabricante
+     * (ou o pacote Musica BT do BtApps) — notificacao de
+     * outros apps nao vira faixa.
+     */
+    private fun inspectNotification(
+        sbn: android.service.notification.StatusBarNotification
+    ) {
+        try {
+            if (!isVendorBt(sbn.packageName)) {
+                searchBtPkgOnce()
+                if (!isVendorBt(sbn.packageName)) return
+            }
+            val extras = sbn.notification?.extras ?: return
+            fun text(key: String) =
+                extras.getCharSequence(key)?.toString()?.trim()
+            val title = text(
+                android.app.Notification.EXTRA_TITLE)
+            val body = text(android.app.Notification.EXTRA_TEXT)
+                ?: text(android.app.Notification.EXTRA_SUB_TEXT)
+            val candidate = when {
+                !title.isNullOrBlank() && !body.isNullOrBlank() &&
+                    title != body -> "$title — $body"
+                !title.isNullOrBlank() -> title
+                !body.isNullOrBlank() -> body
+                else -> null
+            }
+            // Rotulos genericos do app nao sao faixa.
+            if (candidate.isNullOrBlank() ||
+                candidate.equals("Musica BT", ignoreCase = true) ||
+                candidate.equals("Música BT", ignoreCase = true) ||
+                candidate.equals("Bluetooth", ignoreCase = true)
+            ) return
+            notifTrack = candidate
+            if (track == null) track = candidate
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun searchBtPkgOnce() {
+        if (btPkgSearched) return
+        btPkgSearched = true
+        val appCtx = applicationContext
+        Thread {
+            try {
+                btPkg = BtApps.best(appCtx, music = true)?.pkg
+                // Reexamina as ativas ja sabendo o pacote.
+                handler.post {
+                    try {
+                        activeNotifications?.forEach {
+                            inspectNotification(it)
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }.start()
     }
 
     /** Acompanha sessoes que nascem/morrem depois da conexao. */
@@ -114,6 +216,9 @@ class TrackListener : NotificationListenerService() {
                     return
                 }
             }
+            // v37: sessao sem metadado — tenta AVRCP direto e,
+            // por ultimo, a notificacao do app BT da central.
+            track = AvrcpControl.fetchTrack(this) ?: notifTrack
         } catch (_: Exception) {
         }
     }
