@@ -38,6 +38,7 @@ import android.webkit.JavascriptInterface
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import javax.net.ssl.SSLException
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -676,28 +677,55 @@ class MainActivity : Activity() {
                     return
                 }
                 Thread {
-                    var body: String? = null
-                    var diag = "sem tentativa"
-                    try {
-                        val conn = URL(url).openConnection()
-                            as HttpURLConnection
-                        conn.connectTimeout = 6000
-                        conn.readTimeout = 6000
-                        conn.setRequestProperty("User-Agent",
-                            "GTA-Launcher/3.4 (Android; rota OSRM)")
-                        val code = conn.responseCode
-                        if (code == 200) {
-                            body = conn.inputStream
-                                .bufferedReader().use { it.readText() }
-                            diag = "OK HTTP 200, ${body.length} bytes"
-                        } else {
-                            diag = "HTTP $code"
+                    // v35: na central (Android 8.1) o HTTPS do OSRM
+                    // morre no handshake SSL mesmo com a data certa
+                    // (pilha TLS/CA antiga; o GitHub passa). Tenta
+                    // HTTPS e, se for falha SSL, repete a MESMA
+                    // busca em http:// no mesmo host — o OSRM
+                    // publico responde HTTP puro. Cleartext liberado
+                    // so p/ router.project-osrm.org (network
+                    // security config). Linha reta so se os dois
+                    // falharem.
+                    fun attempt(u: String): Triple<String?, String, Boolean> {
+                        return try {
+                            val conn = URL(u).openConnection()
+                                as HttpURLConnection
+                            conn.connectTimeout = 6000
+                            conn.readTimeout = 6000
+                            conn.setRequestProperty("User-Agent",
+                                "GTA-Launcher/3.5 (Android; rota OSRM)")
+                            val code = conn.responseCode
+                            val result = if (code == 200) {
+                                val b = conn.inputStream
+                                    .bufferedReader().use { it.readText() }
+                                Triple(b, "OK HTTP 200, ${b.length} bytes",
+                                    false)
+                            } else {
+                                Triple(null, "HTTP $code", false)
+                            }
+                            conn.disconnect()
+                            result
+                        } catch (e: Exception) {
+                            Triple(null,
+                                "excecao ${e.javaClass.simpleName}: " +
+                                    (e.message ?: "sem mensagem"),
+                                e is SSLException)
                         }
-                        conn.disconnect()
-                    } catch (e: Exception) {
-                        body = null
-                        diag = "excecao ${e.javaClass.simpleName}: " +
-                            (e.message ?: "sem mensagem")
+                    }
+                    val first = attempt(url)
+                    var body = first.first
+                    var diag = first.second
+                    if (body == null && first.third) {
+                        val httpUrl = "http://" +
+                            url.removePrefix("https://")
+                        val second = attempt(httpUrl)
+                        body = second.first
+                        diag = if (body != null)
+                            "OK HTTP 200 via http (fallback apos SSL), " +
+                                "${body.length} bytes"
+                        else
+                            "https: ${first.second}; " +
+                                "http fallback: ${second.second}"
                     }
                     // v34: guarda o resultado p/ o diagnostico
                     // mostrar por que a rota ficou reta.

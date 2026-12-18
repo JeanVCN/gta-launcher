@@ -1,0 +1,17 @@
+Car Launcher v35 — correcoes do diagnostico da v34 na multimidia
+
+- Rota pelas ruas: na central antiga o HTTPS do servico de
+  rota (OSRM) falhava no handshake SSL mesmo com a data
+  certa, e a linha ficava reta. Agora a busca tenta HTTPS e,
+  se o SSL falhar, repete em HTTP no mesmo servidor de rota
+  (liberado so para esse endereco). O diagnostico em
+  Configurar registra se a rota veio "via http (fallback
+  apos SSL)".
+- Aviso de relogio sem falso alarme: o chip de GPS da
+  central devolve data de 2007 (defeito de virada de semana
+  do GPS antigo) e o aviso de "data errada" disparava mesmo
+  com a data certa. Agora o aviso so aparece se a data do
+  aparelho estiver absurda por si so.
+- Musica BT: "Definicoes de som" (equalizador) nunca mais e
+  candidato — na v34 ele empatava com o player da central.
+  App com o nome exato "Musica BT" tem prioridade maxima.

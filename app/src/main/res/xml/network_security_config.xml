@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v35: cleartext (HTTP puro) liberado SO para o OSRM publico.
+     Na central antiga (Android 8.1) o handshake HTTPS do OSRM
+     falha mesmo com a data certa; a rota tenta HTTPS primeiro e
+     so cai para HTTP neste host. Todo o resto continua HTTPS. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">router.project-osrm.org</domain>
+    </domain-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

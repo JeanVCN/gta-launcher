@@ -25,23 +25,23 @@ object ClockCheck {
     private val warned = mutableSetOf<String>()
 
     /**
-     * Aviso se a data do aparelho esta claramente errada:
-     * ano anterior a 2025, ou mais de 1 dia longe da hora do
-     * ultimo fix de GPS (quando houver). Null = relogio ok.
+     * Aviso se a data DO APARELHO esta claramente errada: ano
+     * anterior a 2025 ou posterior a 2035. Null = relogio ok.
+     *
+     * v35: nada de comparar com a hora do GPS. Na foto do
+     * diagnostico da v34 a central estava com a data certa
+     * (18/12/2026) mas o chip de GPS antigo devolveu
+     * 04/05/2007 (week-rollover) e o aviso disparou a toa.
+     * Hora de GPS nesta central nao e confiavel; so a data do
+     * aparelho, quando absurda por si so, gera aviso.
      */
     fun warning(ctx: Context): String? {
         val now = System.currentTimeMillis()
         val year = Calendar.getInstance().get(Calendar.YEAR)
-        val gpsTime = LauncherPrefs.prefs(ctx)
-            .getLong(LauncherPrefs.KEY_LAST_FIX_GPS_TIME, 0L)
-        val farFromGps = gpsTime > 0 &&
-            kotlin.math.abs(now - gpsTime) > 24L * 60 * 60 * 1000
-        if (year >= 2025 && !farFromGps) return null
+        if (year in 2025..2035) return null
         val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("pt", "BR"))
-        val gpsPart = if (farFromGps)
-            " (o GPS diz ${fmt.format(Date(gpsTime))})" else ""
         return "A data/hora desta central parece errada: o aparelho " +
-            "diz ${fmt.format(Date(now))}$gpsPart. Com a data errada, " +
+            "diz ${fmt.format(Date(now))}. Com a data errada, " +
             "sites seguros (GitHub do atualizador, rota do mapa) " +
             "sao recusados. Acerte a data e a hora nas " +
             "configuracoes da multimidia e tente de novo."

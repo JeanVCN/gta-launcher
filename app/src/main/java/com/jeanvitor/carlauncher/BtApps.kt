@@ -52,6 +52,9 @@ object BtApps {
         "cn.yunovo", "com.yunovo", "cn.nxos", "com.nxos"
     )
 
+    // Rotulos exatos do app de musica BT (sem acento/caixa).
+    private val EXACT_BT_LABELS = setOf("musica bt", "music bt")
+
     private fun norm(t: String) = Normalizer
         .normalize(t.lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(Regex("\\p{Mn}+"), "")
@@ -102,8 +105,20 @@ object BtApps {
                 // v34: nunca Música BT — configuracoes do Android,
                 // transferencia de arquivo, pareamento/permissao e
                 // Spotify (Jean: musica BT e o player da central).
+                // v35: audiofx/"Definicoes de som" e equalizador/
+                // ajuste de som, nunca o player — na v34 ele
+                // empatou em 110 com o nxos.player. Rotulo exato
+                // "Musica BT" (foto do Jean) e o app de verdade.
+                val exactBtLabel = music &&
+                    (norm(label).trim() in EXACT_BT_LABELS ||
+                        norm(appLabel).trim() in EXACT_BT_LABELS)
                 if (music && (pkg == "com.android.settings" ||
                         pkg == "com.spotify.music" ||
+                        hay.contains("audiofx") ||
+                        hay.contains("definicoes de som") ||
+                        hay.contains("sound settings") ||
+                        hay.contains("equalizer") ||
+                        hay.contains("equalizador") ||
                         hay.contains("bluetoothopp") ||
                         hay.contains("pairing") ||
                         hay.contains("requestpermission") ||
@@ -115,6 +130,7 @@ object BtApps {
                 val hasKind = strongKind.any { hay.contains(it) }
                 val hasMedia = music && hay.contains("media")
                 val score = when {
+                    exactBtLabel -> 200
                     nxos && hasKind -> 110
                     hasBt && hasKind -> 100
                     // nxos so com BT (ex.: BluetoothActivity do
@@ -145,7 +161,11 @@ object BtApps {
         // Exportadas primeiro (sao as chamaveis), depois score.
         return found.values.sortedWith(
             compareByDescending<Candidate> { it.exported }
-                .thenByDescending { it.score })
+                .thenByDescending { it.score }
+                .thenByDescending {
+                    it.activity.substringAfterLast('.')
+                        .contains("main", ignoreCase = true)
+                })
     }
 
     /**
