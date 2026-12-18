@@ -677,6 +677,7 @@ class MainActivity : Activity() {
                 }
                 Thread {
                     var body: String? = null
+                    var diag = "sem tentativa"
                     try {
                         val conn = URL(url).openConnection()
                             as HttpURLConnection
@@ -684,12 +685,28 @@ class MainActivity : Activity() {
                         conn.readTimeout = 6000
                         conn.setRequestProperty("User-Agent",
                             "GTA-Launcher/3.4 (Android; rota OSRM)")
-                        if (conn.responseCode == 200) {
+                        val code = conn.responseCode
+                        if (code == 200) {
                             body = conn.inputStream
                                 .bufferedReader().use { it.readText() }
+                            diag = "OK HTTP 200, ${body.length} bytes"
+                        } else {
+                            diag = "HTTP $code"
                         }
                         conn.disconnect()
-                    } catch (_: Exception) { body = null }
+                    } catch (e: Exception) {
+                        body = null
+                        diag = "excecao ${e.javaClass.simpleName}: " +
+                            (e.message ?: "sem mensagem")
+                    }
+                    // v34: guarda o resultado p/ o diagnostico
+                    // mostrar por que a rota ficou reta.
+                    try {
+                        LauncherPrefs.prefs(this@MainActivity).edit()
+                            .putString(LauncherPrefs.KEY_OSRM_LAST, diag)
+                            .putLong(LauncherPrefs.KEY_OSRM_AT,
+                                System.currentTimeMillis()).apply()
+                    } catch (_: Exception) { }
                     handler.post {
                         routeDone(web, cbId, body)
                         // v34: rota reta pode ser data errada da

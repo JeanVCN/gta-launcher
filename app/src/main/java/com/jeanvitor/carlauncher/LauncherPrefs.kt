@@ -30,6 +30,10 @@ object LauncherPrefs {
     const val KEY_LAST_FIX_ACC = "last_fix_acc"
     const val KEY_LAST_FIX_GPS_TIME = "last_fix_gps_time"
     const val KEY_LAST_FIX_SYS_TIME = "last_fix_sys_time"
+    // v34: resultado da ultima tentativa OSRM (HTTP/excecao),
+    // p/ diagnostico fotografavel quando a rota fica reta.
+    const val KEY_OSRM_LAST = "osrm_last"
+    const val KEY_OSRM_AT = "osrm_at"
 
     const val THEME_ESPORTE = "esporte"
     const val THEME_AZUL = "azul"

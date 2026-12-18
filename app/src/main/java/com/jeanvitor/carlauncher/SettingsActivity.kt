@@ -372,6 +372,11 @@ class SettingsActivity : Activity() {
             ClockCheck.warning(this@SettingsActivity)?.let {
                 appendLine("RELOGIO: $it")
             }
+            val osrmAt = prefs.getLong(LauncherPrefs.KEY_OSRM_AT, 0L)
+            appendLine("Ultima rota OSRM" +
+                (if (osrmAt > 0) " (${fmt.format(Date(osrmAt))})" else "") +
+                ": " + prefs.getString(LauncherPrefs.KEY_OSRM_LAST,
+                    "(nenhuma tentativa ainda)"))
             appendLine("Candidatos Musica BT:\n  " +
                 btCandidateLabels(music = true).ifEmpty { "(nenhum)" })
             appendLine("Candidatos Telefone BT:\n  " +
