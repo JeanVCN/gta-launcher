@@ -23,3 +23,8 @@ Car Launcher v36 — Configurar rapido e diagnostico enxuto
   perdia. Agora o launcher escuta a sessao de midia e pega o
   nome quando ele chega. Se a central nao publicar o nome,
   continua "♪ —" (limitacao da central).
+- Controles do mini player (anterior/play/proxima) nao
+  respondiam na central: agora tentam a sessao de midia
+  ativa, a tecla de midia do sistema e um comando direto pro
+  app Bluetooth da central. Melhor esforco — o teste na
+  multimidia confirma se a central aceita.

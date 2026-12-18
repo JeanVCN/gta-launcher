@@ -30,6 +30,11 @@ import android.service.notification.NotificationListenerService
 class TrackListener : NotificationListenerService() {
     companion object {
         @Volatile var track: String? = null
+
+        // v36: sessao ativa p/ os controles do mini player
+        // (preferindo a que esta tocando). Null se a central
+        // nao publicar sessao nenhuma.
+        @Volatile var controller: MediaController? = null
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -95,6 +100,10 @@ class TrackListener : NotificationListenerService() {
                 ComponentName(this, TrackListener::class.java)
             )
             syncCallbacks(sessions)
+            controller = sessions.firstOrNull {
+                it.playbackState?.state == PlaybackState.STATE_PLAYING
+            } ?: sessions.firstOrNull { it.metadata != null }
+                ?: sessions.firstOrNull()
             for (c in sessions) {
                 val md = c.metadata ?: continue
                 val title = md.getString(MediaMetadata.METADATA_KEY_TITLE)

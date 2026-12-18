@@ -1540,10 +1540,65 @@ initMap();
 
     private fun setupStartMenu() {
         // v23: mini player da home — media keys, sem abrir app.
+        // v36: na central pause/proxima nao faziam nada: a
+        // reproducao BT (A2DP) mora no celular/stack do
+        // fabricante e a media key local nao chega la. Tentativas
+        // em camadas, tudo defensivo:
+        // 1) sessao de midia ativa (TrackListener) via
+        //    transportControls — caminho certo quando existe;
+        // 2) dispatchMediaKeyEvent (celular/Spotify local);
+        // 3) broadcast ACTION_MEDIA_BUTTON direto pro pacote do
+        //    app BT da central (BtApps), em segundo plano.
+        // Melhor esforco em stack fechado: se nenhum pegar, o
+        // teste do Jean diz.
         fun miniKey(code: Int) {
-            val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
-            am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code))
-            am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code))
+            val controller = TrackListener.controller
+            if (controller != null) {
+                try {
+                    val tc = controller.transportControls
+                    when (code) {
+                        android.view.KeyEvent.KEYCODE_MEDIA_NEXT ->
+                            tc.skipToNext()
+                        android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS ->
+                            tc.skipToPrevious()
+                        else -> {
+                            val playing = controller.playbackState?.state ==
+                                android.media.session.PlaybackState.STATE_PLAYING
+                            if (playing) tc.pause() else tc.play()
+                        }
+                    }
+                    return
+                } catch (_: Exception) {
+                }
+            }
+            try {
+                val am = getSystemService(AUDIO_SERVICE)
+                    as android.media.AudioManager
+                am.dispatchMediaKeyEvent(android.view.KeyEvent(
+                    android.view.KeyEvent.ACTION_DOWN, code))
+                am.dispatchMediaKeyEvent(android.view.KeyEvent(
+                    android.view.KeyEvent.ACTION_UP, code))
+            } catch (_: Exception) {
+            }
+            Thread {
+                try {
+                    val pkg = BtApps.best(this, music = true)?.pkg
+                    if (pkg != null) {
+                        for (action in listOf(
+                            android.view.KeyEvent.ACTION_DOWN,
+                            android.view.KeyEvent.ACTION_UP)) {
+                            val intent = Intent(
+                                Intent.ACTION_MEDIA_BUTTON).apply {
+                                setPackage(pkg)
+                                putExtra(Intent.EXTRA_KEY_EVENT,
+                                    android.view.KeyEvent(action, code))
+                            }
+                            sendBroadcast(intent)
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }.start()
         }
         findViewById<Button>(R.id.btnMiniPrev).setOnClickListener {
             miniKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)
