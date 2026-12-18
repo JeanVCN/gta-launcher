@@ -18,3 +18,8 @@ Car Launcher v36 — Configurar rapido e diagnostico enxuto
   um seletor de launcher na central). Toque longo abre o
   acesso a notificacoes, pra liberar o nome da faixa, e o
   nome da faixa atualiza ao vivo, sem precisar sair e voltar.
+- Nome da faixa: o acesso a notificacoes ja estava liberado,
+  mas o Bluetooth entrega o nome da musica atrasado e a gente
+  perdia. Agora o launcher escuta a sessao de midia e pega o
+  nome quando ele chega. Se a central nao publicar o nome,
+  continua "♪ —" (limitacao da central).
